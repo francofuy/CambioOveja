@@ -31,7 +31,7 @@ export class Sonido {
       case 'plata': [2350, 3130, 2790].forEach((f, i) => { this.tono(f, i * 0.055, 0.20, 0.055, 'sine'); this.tono(f * 1.51, i * 0.055, 0.10, 0.025, 'sine'); }); break;
       case 'pez': this.golpe(0, 900, 0.16, 0.34, 0.8); this.tono(520, 0.04, 0.11, 0.09, 'sine', 900); this.tono(430, 0.13, 0.10, 0.07, 'sine', 780); break;   // chapoteo
       case 'mula': [0, 0.13, 0.27, 0.40].forEach((t, i) => this.golpe(t, i % 2 ? 760 : 600, 0.05, 0.40, 3)); this.tono(1760, 0.05, 0.35, 0.03, 'sine'); break;   // cascos y un cencerro
-      case 'campana': [0, 0.34].forEach((t) => { this.tono(1175, t, 0.9, 0.09, 'sine'); this.tono(2489, t, 0.5, 0.035, 'sine'); this.tono(3322, t, 0.25, 0.018, 'sine'); }); this.golpe(0.05, 420, 0.5, 0.10, 0.6); break;   // la campana de un barco que atraca
+      case 'campanita': [0, 0.34].forEach((t) => { this.tono(1175, t, 0.9, 0.09, 'sine'); this.tono(2489, t, 0.5, 0.035, 'sine'); this.tono(3322, t, 0.25, 0.018, 'sine'); }); this.golpe(0.05, 420, 0.5, 0.10, 0.6); break;   // la campana de un barco que atraca
       case 'barco': case 'nave': this.golpe(0, 300, 0.16, 0.5, 1.1); this.golpe(0.07, 760, 0.30, 0.30, 0.7); this.golpe(0.22, 520, 0.34, 0.18, 0.7); break;   // casco que entra en el agua
       case 'boga': [0, 0.30, 0.60].forEach((t, i) => { this.golpe(t, 640 + i * 60, 0.20, 0.24 - i * 0.05, 0.7); this.golpe(t + 0.12, 1500, 0.07, 0.06, 1.5); }); break;   // remos
       case 'atarazana': this.golpe(0, 210, 0.22, 0.8, 1); [0.12, 0.24, 0.36].forEach((t) => this.golpe(t, 980, 0.04, 0.32, 3)); [392, 587].forEach((f, i) => this.tono(f, 0.42 + i * 0.09, 0.42, 0.09)); break;   // martillos

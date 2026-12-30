@@ -237,6 +237,20 @@ export class Escena {
     });
   }
 
+  // En el móvil de quien tira, los dados salen de la bandeja y flotan cerca, grandes: se mueven solos, se agitan y salen volando hacia la pantalla común
+  cogeDados() { const [x, y] = this.bal; this.rodando = true; this.puno = { k: 0, brio: 0, s: 0 }; this.dado.forEach((d) => { d.eje = [Math.random() - 0.5, Math.random() - 0.5, 0.6]; }); this.vuela({ x, y, zoom: 0.36, pitch: 1.12, yaw: 0 }); this.anima(0.55, (k) => { if (this.puno && !this.puno.sale) this.puno.k = sale(k); }, 0.1, 'puno'); }
+  agita(f) { if (this.puno) this.puno.brio = Math.max(this.puno.brio, f); }
+  // Dónde y a qué tamaño flota cada dado: dos juntos ocupan algo más de media pantalla libre
+  sitioGrande(i) { const [x, y] = this.bal, Z = this.zonaPx || [0, 0, 300, 300], u = this.pxU / 0.36, n = this.dado.length, lado = Math.min(Z[2] * (n > 2 ? 0.2 : 0.27), Z[3] * 0.34) / u, s = lado / 1.325; return [x + (i - (n - 1) / 2) * lado * 1.34, y + (i % 2 ? 0.1 : -0.06) * lado, this.balZ + lado * 0.9 + 0.12, s]; }
+  mueveDados(dt) {
+    const M = this.puno; if (!M || M.quieto) return; M.brio *= Math.exp(-dt * 2.6); const t = this.t; this.dado.forEach((d, i) => { const a = this.sitioDado(i), b = this.sitioGrande(i), k = M.k, q = M.brio, o = Math.sin(t * 31 + i * 2) * q * 0.12, v = M.sale || 0; d.cambia(0, 0, mezcla(a[0], b[0], k) + o); d.cambia(0, 1, mezcla(a[1], b[1], k) + Math.cos(t * 27 + i) * q * 0.12 + v * v * 9 * b[3]); d.cambia(0, 2, mezcla(a[2], b[2], k) + (this.calmado ? 0 : Math.sin(t * 2.1 + i * 1.4) * 0.05 * k) + v * 1.2 * b[3]); d.cambia(0, 3, v >= 1 ? 0 : mezcla((this.dado.length > 2 ? 0.275 : 0.305) * this.balS, b[3], k)); if (!this.calmado) d.giro = M3.mul(M3.eje(d.eje, dt * (0.9 + q * 16 + v * 22) * k), d.giro); });
+  }
+  lanzaDados() { const M = this.puno; if (!M) return Promise.resolve(); M.k = 1; if (this.calmado) { M.sale = 1; return Promise.resolve(); } return new Promise((ok) => this.anima(0.5, (k) => { M.sale = k * k * 0.4 + k * 0.6; if (k >= 1) ok(); }, 0, 'puno')); }
+  traeDados(n) {   // vuelven, quietos y con la cara que ha salido
+    const M = this.puno; this.dadosN = n; if (!M) { this.dado.forEach((d, i) => { if (n[i]) d.giro = cara(n[i], i * 0.5 - 0.2); }); this.ponDados(); return espera(200); } M.quieto = true; const G = n.map((k, i) => cara(k, (i % 2 ? -0.24 : 0.2))); return new Promise((ok) => this.anima(this.calmado ? 0.05 : 0.42, (k) => { this.dado.forEach((d, i) => { if (!G[i]) return; const b = this.sitioGrande(i), c = 1.7, e = 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; for (let q = 0; q < 3; q++) d.cambia(0, q, b[q]); d.cambia(0, 3, b[3] * e); d.giro = M3.mul(M3.eje([0, 0, 1], (1 - k) * 1.4), G[i]); }); if (k >= 1) ok(); }, 0, 'puno'));
+  }
+  guardaDados() { if (!this.puno) return; this.puno = null; this.rodando = false; this.anims = this.anims.filter((a) => a.id !== 'puno'); this.dado.forEach((d, i) => { d.giro = cara(this.dadosN[i] || 1, i * 0.7 + 0.3); }); this.ponDados(); }
+
   // ---------- animación, cámara y paletas ----------
   anima(seg, f, espera_ = 0, id) { if (id) this.anims = this.anims.filter((a) => a.id !== id); const a = { t: -espera_, seg, f, id }; this.anims.push(a); return a; }
   paleta(id, seg = 0.9) { const a = { ...this.pal }, b = plana(PALETAS[id]), de = this.paletaId; this.paletaId = id; if (this.sala && de !== id) this.sala.cambiaLuz(de, this.calmado ? 0 : seg); if (!this.tMat) { this.pal = b; return; } const ta = this.tinte, tb = this.tintes(id); if (!seg || this.calmado) { this.pal = b; this.tinte = tb; this.pintaMat(tb); return; } this.anima(seg, (k) => { const q = suave(k), o = {}; this.tinte = ta.map((v, i) => mezcla(v, tb[i], q)); this.pintaMat(this.tinte); for (const c in b) o[c] = b[c].map((v, i) => mezcla(a[c][i], v, q)); this.pal = o; }, 0, 'paleta').fijo = true; }
@@ -244,14 +258,14 @@ export class Escena {
   tintes(id) { const t = PALETAS[id].tinte || {}; return Float32Array.from(this.matB.flatMap((m) => t[m.n] || m.c)); }
   pintaMat(c) { const gl = this.gl, n = MATS; for (let i = 0; i < c.length / 6; i++) for (let f = 0; f < 2; f++) for (let k = 0; k < 3; k++) this.matD[(f * n + i) * 4 + k] = c[i * 6 + f * 3 + k]; gl.activeTexture(gl.TEXTURE0 + UNIDAD.tMat); gl.bindTexture(gl.TEXTURE_2D, this.tMat); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 4, gl.RGBA, gl.FLOAT, this.matD); }
   vuela(o, ya = false) { Object.assign(this.meta, o); this.limita(); if (ya) Object.assign(this.cam, this.meta); }
-  limita() { const m = this.meta; m.pitch = Math.max(0.42, Math.min(1.42, m.pitch)); m.zoom = Math.max(0.30, Math.min(1.5, m.zoom)); const r = Math.hypot(m.x, m.y), k = 4.6 + Math.max(0, 1 - m.zoom) * 9; if (r > k) { m.x *= k / r; m.y *= k / r; } }
+  limita() { const m = this.meta; m.pitch = Math.max(0.42, Math.min(1.42, m.pitch)); m.zoom = Math.max(this.tele ? 0.15 : 0.30, Math.min(1.5, m.zoom)); const r = Math.hypot(m.x, m.y), k = 4.6 + Math.max(0, 1 - m.zoom) * 9; if (r > k) { m.x *= k / r; m.y *= k / r; } }
   // Distancia a la que la isla entera cabe en la zona libre [x, y, ancho, alto] en píxeles. Sin «ya», la cámara va hasta allí poco a poco
   encuadra(z = this.zonaPx, ya = !this.dist || this.calmado) {   // con la sala a la vista, encuadra también a la persona
-    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1; this.zonaPx = z; const [x, y, a, b] = z || [0, 0, w, h], Z = [(x + a / 2) / w * 2 - 1, 1 - (y + b / 2) / h * 2, a / w, b / h]; if (!this.conIslas && !this.islas) { this.colocaBalsa(); if (this.balsa) this.ponIslas(); }
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1; this.zonaPx = z; const [x, y, a, b] = z || [0, 0, w, h], Z = [(x + a / 2) / w * 2 - 1, 1 - (y + b / 2) / h * 2, a / w, b / h]; if ((!this.conIslas && !this.islas) || this.tele) { this.colocaBalsa(); if (this.balsa) this.ponIslas(); }
     let P = []; for (let i = 0; i < 24; i++) { const t = i / 24 * 2 * Math.PI; P.push([5.05 * Math.cos(t), 4.95 * Math.sin(t), i < 12 ? 0.35 : 0]); }
     if (this.conIslas && this.J?.celdas && this.mapaN === MAPA.n) P = CRUCE.map(({ x, y }) => [x + Math.sign(x) * 0.18, y + Math.sign(y) * 0.12, y > 0 ? 0.35 : 0]);   // un mapa que no es redondo se encuadra por su contorno
     if (P.length > 60 && this.J.mur && !this.J.asalto) { const n = Math.max(...P.map((p) => p[1])); P.push([-1.7, n + 1.15, 0], [1.7, n + 1.15, 0]); }   // con «Murallas», mar libre para la flota de los lobos
-    if (!this.conIslas) { const [u, v] = this.bal, r = 0.95; P.push([u + r, v, 0], [u, v - r, 0], [u - r, v, 0]); }
+    if (!this.conIslas || this.tele) { const [u, v] = this.bal, r = 0.95; P.push([u + r, v, 0], [u, v - r, 0], [u - r, v, 0]); }
     let lo = 6, hi = 60; for (let i = 0; i < 16; i++) { const d = (lo + hi) / 2, V = this.vista(d, 0, 0.93, 0, 0, Z).VP, ok = P.every((p) => { const v = M4.por(V, p); return Math.abs(v[0] / v[3] - Z[0]) <= Z[2] && Math.abs(v[1] / v[3] - Z[1]) <= Z[3]; }); if (ok) hi = d; else lo = d; }
     this.zonaM = Z; this.distM = hi; if (ya) { this.zona = [...Z]; this.dist = hi; }
     const px = h / (2 * Math.tan(this.fov / 2) * hi); this.escM = Math.max(1.42, Math.min(2.0, 18 / (px * 0.141 * MAPA.f))); this.tokens(this.enCasa ? 1.35 : this.escM); this.pxU = px; if (this.sala && !this.sala.viaje) this.sala.encuadra(Z, ya || !this.sala.vista0);
@@ -273,7 +287,7 @@ export class Escena {
   avanza(dt) {
     this.t += this.calmado ? dt * 0.35 : dt; const C = this.cam, M = this.meta, k = 1 - Math.exp(-dt * 7); for (const q in M) C[q] += (M[q] - C[q]) * k; if (this.zonaM) { const z = 1 - Math.exp(-dt * 3.2); this.zona = this.zona.map((v, i) => v + (this.zonaM[i] - v) * z); this.dist += (this.distM - this.dist) * z; } { const z = 1 - Math.exp(-dt * 6); this.desen += (this.desenMeta - this.desen) * z; this.velo += (this.veloMeta - this.velo) * z; }
     for (const a of [...this.anims]) { if (!this.anims.includes(a)) continue; a.t += dt; if (a.t < 0) continue; const q = Math.min(1, a.t / a.seg); a.f(q); if (q >= 1) this.anims = this.anims.filter((x) => x !== a); }
-    this.sala?.avanza(dt); this.brinca(); this.sigueMano(dt); this.navegaMercantes(dt); if (this.revuelta) this.vuelca(); if (this.exSucio) this.vuelcaAnadidos();
+    this.sala?.avanza(dt); this.brinca(); this.mueveDados(dt); this.sigueMano(dt); this.navegaMercantes(dt); if (this.revuelta) this.vuelca(); if (this.exSucio) this.vuelcaAnadidos();
     const t = this.t; this.rumbo.forEach(([x, y, a, b, w], i) => { const f = t * w + i * 1.7, l = this.barcos, X = x + a * Math.cos(f), Y = y + b * Math.sin(f); l.cambia(i, 0, X); l.cambia(i, 1, Y); l.cambia(i, 2, AGUA - 0.03 + 0.014 * Math.sin(t * 1.3 + i * 2)); l.cambia(i, 4, Math.atan2(b * Math.cos(f), -a * Math.sin(f)) + 0.05 * Math.sin(t * 0.8 + i)); });
     const g = this.cam.yaw + (this.deriva ? Math.sin(t * 0.06) * this.deriva : 0); this.apunta(g); this.carteles.forEach((l) => { for (let i = 0; i < l.n; i++) { const X = l.d[i * 12], Y = l.d[i * 12 + 1]; l.cambia(i, 4, g + Math.max(-0.4, Math.min(0.4, (this.ojo ? Math.atan2(this.ojo[0] - X, Y - this.ojo[1]) - g : 0)))); } });
   }

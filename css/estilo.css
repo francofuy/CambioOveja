@@ -303,7 +303,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--fondo) 52%,transparent)}
 .ops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .op{display:grid;justify-items:center;align-content:center;gap:1px;min-height:84px;padding:6px 2px;border-radius:12px;background:var(--panel2);border:3px solid transparent}
 .op img{width:38px}.op b{font:900 17px/1 Sansita,sans-serif}.op small{font-size:13px;color:var(--suave)}.op:disabled{opacity:.38}.op[aria-pressed=true]{border-color:var(--acento)}
-.respuestas{display:grid;gap:7px}.resp{display:flex;align-items:center;gap:4px;min-height:44px;flex-wrap:wrap}.resp span{flex:1;font-weight:600}
+.respuestas{display:grid;gap:7px}.resp{display:flex;align-items:center;gap:4px;min-height:44px;flex-wrap:wrap}.resp span{flex:1;font-weight:600}.resp>i{filter:drop-shadow(0 0 1px var(--tinta))}
 .ver{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:16px}.ver>div:last-child{display:grid;gap:14px}
 .otras{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 0 8px;border-top:2px solid var(--linea)}
 .inclina img{transition:transform .12s;will-change:transform}

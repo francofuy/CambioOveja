@@ -1,0 +1,121 @@
+/* «Taller de lana»: paños de fieltro cosidos, retales y botones de madera. Las piezas salen de herramientas/blender/interfaz.py, una lámina por paleta; aquí solo se montan */
+:root,[data-paleta=brasa]{--pano:url(../recursos/interfaz/pano_brasa.webp);--panoSi:url(../recursos/interfaz/pano_si_brasa.webp);--panoNo:url(../recursos/interfaz/pano_no_brasa.webp);--panoOp:url(../recursos/interfaz/pano_op_brasa.webp);--marco:url(../recursos/interfaz/marco_brasa.webp);--oPano:url(../recursos/interfaz/orla_pano_brasa.webp);--oSi:url(../recursos/interfaz/orla_si_brasa.webp);--oNo:url(../recursos/interfaz/orla_no_brasa.webp);--oOp:url(../recursos/interfaz/orla_op_brasa.webp)}
+[data-paleta=mediodia]{--pano:url(../recursos/interfaz/pano_mediodia.webp);--panoSi:url(../recursos/interfaz/pano_si_mediodia.webp);--panoNo:url(../recursos/interfaz/pano_no_mediodia.webp);--panoOp:url(../recursos/interfaz/pano_op_mediodia.webp);--marco:url(../recursos/interfaz/marco_mediodia.webp);--oPano:url(../recursos/interfaz/orla_pano_mediodia.webp);--oSi:url(../recursos/interfaz/orla_si_mediodia.webp);--oNo:url(../recursos/interfaz/orla_no_mediodia.webp);--oOp:url(../recursos/interfaz/orla_op_mediodia.webp)}
+[data-paleta=faro]{--pano:url(../recursos/interfaz/pano_faro.webp);--panoSi:url(../recursos/interfaz/pano_si_faro.webp);--panoNo:url(../recursos/interfaz/pano_no_faro.webp);--panoOp:url(../recursos/interfaz/pano_op_faro.webp);--marco:url(../recursos/interfaz/marco_faro.webp);--oPano:url(../recursos/interfaz/orla_pano_faro.webp);--oSi:url(../recursos/interfaz/orla_si_faro.webp);--oNo:url(../recursos/interfaz/orla_no_faro.webp);--oOp:url(../recursos/interfaz/orla_op_faro.webp)}
+[data-paleta=bruma]{--pano:url(../recursos/interfaz/pano_bruma.webp);--panoSi:url(../recursos/interfaz/pano_si_bruma.webp);--panoNo:url(../recursos/interfaz/pano_no_bruma.webp);--panoOp:url(../recursos/interfaz/pano_op_bruma.webp);--marco:url(../recursos/interfaz/marco_bruma.webp);--oPano:url(../recursos/interfaz/orla_pano_bruma.webp);--oSi:url(../recursos/interfaz/orla_si_bruma.webp);--oNo:url(../recursos/interfaz/orla_no_bruma.webp);--oOp:url(../recursos/interfaz/orla_op_bruma.webp)}
+[data-paleta=caramelo]{--pano:url(../recursos/interfaz/pano_caramelo.webp);--panoSi:url(../recursos/interfaz/pano_si_caramelo.webp);--panoNo:url(../recursos/interfaz/pano_no_caramelo.webp);--panoOp:url(../recursos/interfaz/pano_op_caramelo.webp);--marco:url(../recursos/interfaz/marco_caramelo.webp);--oPano:url(../recursos/interfaz/orla_pano_caramelo.webp);--oSi:url(../recursos/interfaz/orla_si_caramelo.webp);--oNo:url(../recursos/interfaz/orla_no_caramelo.webp);--oOp:url(../recursos/interfaz/orla_op_caramelo.webp)}
+
+/* Cada pieza es un paño que se repite y, encima, una orla de nueve trozos con el canto y el pespunte: las puntadas se repiten enteras, sin estirarse */
+.hoja,#menu .panel,.registro,.aviso,.leccion,.abajo::before,.abajo::after{border:0 solid transparent;border-radius:11px;background:var(--pano) 0 0/224px 224px var(--panel);border-image:var(--marco) 50/25px/4px round;box-shadow:0 14px 20px -4px rgb(0 0 0/.5)}
+.vecino,.ensena p,.sitios:focus-within{border:0 solid transparent;border-radius:9px;background:var(--pano) 0 0/224px 224px var(--panel);border-image:var(--oPano) 50/19px/3px round;box-shadow:0 8px 12px -3px rgb(0 0 0/.5)}
+body{text-shadow:var(--relieve)}
+.naipe b,.brindis,.pagina-dia,.volador,[data-equipo=crema] .puntos,[data-equipo=teja] .puntos,.vecino.cargado .dato:first-child b,.mini,.hoja-guia,.regateo .pide output,.niveles i.on,.paletas input:checked~.n{text-shadow:none}
+
+/* botones y fichas: retales cosidos */
+.ancho,.gordo,.chico,.segmentos span,.mapas span,.colores span,.paso,.regateo button,.op,.jugada,.gran,.pista,.costa>div,.placa,.oficio,.indice button,.recorrido li,.pestanas [aria-selected=true]{border:0 solid transparent;border-radius:9px;background:var(--panoOp) 0 0/64px 64px var(--panel2);border-image:var(--oOp) 50/19px/3px round;box-shadow:0 6px 8px -2px rgb(0 0 0/.42);color:var(--tinta);text-shadow:var(--relieve)}
+.ancho,.gordo,.chico{background-image:var(--panoNo);border-image-source:var(--oNo);color:var(--tintaNo);text-shadow:var(--sombraNo);transition:transform .12s,box-shadow .12s}
+.ancho,.gordo{border-image-width:22px;font-family:Sansita,Asap,sans-serif;font-weight:900}.chico{font-weight:700}
+.ancho.si,.gordo.puede,.chico.si,.segmentos input:checked+span,.mapas input:checked+span,.indice [aria-current=true],.placa.cogida{background:var(--panoSi) 0 0/64px 64px var(--acento);border-image-source:var(--oSi);color:var(--tintaSi);text-shadow:var(--sombraSi)}
+.gordo.cambio.puede{background-image:var(--panoNo);border-image-source:var(--oNo);color:var(--tintaNo);text-shadow:var(--sombraNo)}
+.gordo:not(.puede),.gordo:disabled{background:var(--panoOp) 0 0/64px 64px var(--panel2);border-image-source:var(--oOp);color:var(--suave);text-shadow:var(--relieve);box-shadow:none;opacity:.72}
+.chico:disabled{box-shadow:none}
+.ancho:active,.gordo.puede:active,.chico:active:not(:disabled){transform:translateY(2px) scale(.985);box-shadow:0 2px 3px rgb(0 0 0/.4)}
+@media(hover:hover){.ancho:hover,.chico:hover:not(:disabled),.gordo.puede:hover,.segmentos label:hover span,.mapas label:hover input:not(:disabled)+span,.indice button:hover,.jugada.puede:hover{filter:brightness(1.07)}.jugada.puede:hover{background:var(--panoOp) 0 0/64px 64px var(--panel2)}}
+/* botones redondos: de madera, como los de un abrigo */
+.redondo,.redondo:hover{width:48px;height:48px;border:0;background:url(../recursos/interfaz/boton.webp) center/108% 108% no-repeat;color:#fff4de;box-shadow:0 5px 8px -1px rgb(0 0 0/.5)}.redondo .trazo{stroke-width:2.5;filter:drop-shadow(0 1px 1px rgb(30 12 0/.8))}
+@media(hover:hover){.redondo:hover{filter:brightness(1.12)}}.redondo:active{transform:translateY(1px) scale(.96)}
+
+/* lo que se puede hacer lleva un cordón de color alrededor */
+.jugada.puede,.gran.puede,.pista.puede,.oficio.puede,.placa.puede,.op[aria-pressed=true],.colores input:checked+span,.recorrido li.mio{box-shadow:0 0 0 5px var(--acento),0 8px 10px 1px rgb(0 0 0/.42)}
+.placa:not(.puede):not(.cogida),.oficio:not(.puede):not(.abre):not(.mal){background-image:var(--pano);border-image-source:var(--oPano);color:var(--suave)}
+.placa.cogida{box-shadow:0 2px 4px rgb(0 0 0/.5)}.placa::before,.placa.puede::before{top:-10px}.placa::before{background:var(--panel)}
+.placa,.oficio{border-image-width:16px}
+.oficio.mal,.costa .tomada{box-shadow:0 0 0 5px #d8433a}
+.jugada:disabled,.op:disabled,.paso:disabled{opacity:.55}
+
+/* bolsillos: campos, interruptores, pestañas */
+.campo input,.pestanas,.interruptor i,.regateo output,.barra{background:var(--vaciado);border:0;box-shadow:inset 0 3px 5px rgb(0 0 0/.42),inset 0 0 0 1px rgb(0 0 0/.2),0 1px 0 rgb(255 255 255/.14)}
+.campo input{border-radius:9px;color:var(--tintaV);text-shadow:none}.campo input::placeholder{color:var(--tintaV);opacity:.72}.pestanas{border-radius:13px;gap:9px;padding:9px}.pestanas button:not([aria-selected=true]){color:var(--tintaV);text-shadow:none}
+.regateo .da output{background:var(--vaciado);color:var(--tintaV);text-shadow:none}.regateo .pide output{background:var(--acento)}
+.interruptor i{width:58px;height:30px}.interruptor i::after{left:-1px;top:-2px;width:34px;height:34px;background:url(../recursos/interfaz/boton.webp) center/108% no-repeat!important;box-shadow:0 3px 4px rgb(0 0 0/.5)}.interruptor[aria-checked=true] i{background:var(--acento)}.interruptor[aria-checked=true] i::after{transform:translateX(26px)}
+
+/* insignia de puntos: hexágono de fieltro del color de cada cual */
+.puntos{clip-path:none;background:none center/100% 100% no-repeat;width:38px;height:42px;filter:drop-shadow(0 3px 3px rgb(0 0 0/.42));text-shadow:0 1px 2px rgb(0 0 0/.55)}
+[data-equipo=rojo] .puntos{background-image:url(../recursos/interfaz/insignia_rojo.webp)}
+[data-equipo=azul] .puntos{background-image:url(../recursos/interfaz/insignia_azul.webp)}
+[data-equipo=crema] .puntos{background-image:url(../recursos/interfaz/insignia_crema.webp)}
+[data-equipo=teja] .puntos{background-image:url(../recursos/interfaz/insignia_teja.webp)}
+
+/* ventanas. El marco se dibuja por dentro del recorte, porque la ventana recorta lo que sobresale */
+.hoja{overflow:hidden;border-image-outset:0;border-radius:15px}.hoja>header{padding:18px 18px 10px 26px}.hoja>header h2,#menu .panel h2{font-size:27px}.hoja .cuerpo{padding:6px 24px 0;margin:0 9px;padding-inline:15px}
+.hoja footer{margin:0;padding:12px 4px 20px;background:var(--pano) 0 0/224px 224px var(--panel);box-shadow:0 -10px 9px -9px rgb(0 0 0/.4)}.hoja .pista footer{background:none;box-shadow:none;margin:0;padding:2px 0 0}
+.hoja .cuerpo::after{height:14px}.hoja .cuerpo:has(>footer)::after{display:none}
+.resumen,.otras,.aparte{border-top:2px dashed var(--hilo)}
+.estante{background:var(--pano) 0 0/224px 224px var(--panel);border-top:0;border-image:var(--marco) 50/25px round;padding-block:18px}
+@media(max-width:560px){.hoja{border-width:0;border-radius:15px 15px 0 0;border-image-outset:0 0 14px}.hoja .cuerpo{margin:0 9px;padding-inline:8px}.hoja>header{padding:16px 14px 8px 20px}.hoja footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}}
+
+/* menú */
+#menu::before{background:linear-gradient(transparent 52%,color-mix(in srgb,var(--fondo) 70%,transparent) 80%,var(--fondo))}
+#menu nav>.trio{flex:1 1 auto!important;padding-inline:14px;min-height:50px;font-size:16px}#menu nav>.medio{flex:1 1 44%}#menu nav:not(.con-partida)>.medio{flex-basis:100%}#menu nav .ancho{min-height:52px}#menu nav .si{min-height:66px;font-size:27px}#menu nav{gap:15px 14px}
+#menu .panel{overflow:visible;padding:6px 4px}#menu .panel footer{border-top:0;padding:12px 18px 14px}#menu .panel>header{padding:10px 14px 6px 12px}
+@media(min-aspect-ratio:115/100){
+  #menu::before,#menu.prepara::before{background:linear-gradient(90deg,color-mix(in srgb,var(--fondo) 55%,transparent),transparent 46%)}
+  #menu{padding-left:max(3.6vw,18px)}#menu .cabeza{width:clamp(340px,35vw,470px);padding:24px 30px 24px;gap:clamp(8px,1.9vh,16px);border:0 solid transparent;border-radius:11px;background:var(--pano) 0 0/224px 224px var(--panel);border-image:var(--marco) 50/25px/4px round;box-shadow:0 24px 34px -8px rgb(0 0 0/.6)}
+  #menu h1{align-self:center;padding:0;margin:0}#menu h1 img{margin:auto;width:min(100%,38vh,350px)}#menu .cabeza p{text-align:center;max-width:none;text-wrap:balance}
+  #menu .pie{width:100%;align-self:stretch}#menu .paletas p{display:none}
+  #menu.prepara .cabeza{width:clamp(350px,37vw,500px);padding:14px 16px 14px}#menu .panel{border:0;padding:0;background:none;border-image:none;box-shadow:none;border-radius:0;overflow:hidden}#menu.prepara h1{display:none!important}#menu .panel{max-height:min(640px,calc(100dvh - 90px))}#menu .panel>header{padding:6px 4px 10px}#menu .panel .cuerpo{padding:6px 10px 12px}#menu .panel footer{padding:14px 10px 10px}
+}
+@media(max-height:520px) and (min-aspect-ratio:3/2){#menu .cabeza{padding:12px 20px 14px;margin:0}#menu nav .si{min-height:46px;font-size:20px}#menu nav .ancho,#menu nav>.trio{min-height:42px;font-size:14px}#menu nav{gap:11px}#menu h1 img{width:min(170px,30vh*1.78)}#menu .pie{display:none}#menu .panel{max-height:calc(100dvh - 34px)}#menu.prepara .cabeza{padding:8px 12px 8px}}
+
+/* mesa */
+.vecino,.vecino.turno{padding:5px 8px 5px 6px}.vecino.turno{background:var(--panoOp) 0 0/64px 64px var(--panel2);border-image-source:var(--oOp);box-shadow:0 0 0 5px var(--acento),0 9px 14px rgb(0 0 0/.45)}.vecino.neutro{border-style:solid}
+.vecinos{gap:10px;padding:4px 10px 0}
+.nombre,.aviso p:not(.nota),.placa .t{font-family:Sansita,Asap,sans-serif;font-weight:900}
+.aviso{padding:9px 20px;text-align:center;border-image-width:20px;border-image-outset:3px}.aviso:empty{background:none;box-shadow:none;border-image:none}
+.leccion{box-shadow:0 0 0 6px var(--acento),0 12px 18px rgb(0 0 0/.45)}
+.registro{border-image-width:20px;border-image-outset:3px;padding:12px 14px}
+.abajo::before{border-radius:16px 16px 0 0;border-image-outset:4px 4px 24px;margin-inline:-6px}
+.desarrollo{border-left:2px dashed var(--hilo)}
+@media(min-width:1000px) and (min-aspect-ratio:12/10){
+  .vecinos{padding:0}.vecino,.vecino.turno{padding:7px 12px 7px 7px}.vecino .puntos{width:44px;height:49px}.aviso{padding:12px 26px}
+  .abajo{padding-bottom:16px}.abajo::before,.abajo::after{margin:0;border-radius:11px;border-image-outset:4px}
+  .yo{margin:12px 20px 0 12px}.yo .puntos{width:48px;height:53px;margin-block:-3px}.naipes{margin:12px 20px 16px 16px}.desarrollo{margin:14px 0 14px 18px;border:0}
+  .acciones{margin:15px 16px 17px;gap:14px}
+}
+@media(max-height:520px) and (min-aspect-ratio:3/2){
+  .vecinos{padding:0}.vecino,.vecino.turno{padding:3px 6px 3px 4px}.aviso{padding:5px 14px}
+  .abajo::before,.abajo::after{margin:0;border-radius:9px;border-image-width:17px;border-image-outset:2px}
+  .puntos,.yo .puntos,.vecino .puntos{width:28px;height:31px}.acciones .sigue,.acciones .cambio{width:112px}.acciones{margin:9px 9px 10px}.redondo,.redondo:hover{width:42px;height:42px}
+}
+
+/* jugar con amigos: entrar y abrir la sala */
+.via{display:grid;gap:9px;padding-bottom:16px;border-bottom:2px dashed var(--hilo)}.via+.via{padding-top:4px}.via+.nota{padding-top:2px}
+.campo.codigo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}.campo.codigo input{text-transform:uppercase;letter-spacing:.24em;font:900 24px/1 Sansita,Asap,sans-serif;text-align:center;min-height:52px}.campo.codigo .ancho{width:auto;padding-inline:18px;min-height:50px}
+.amigos .ancho{min-height:52px}.dentro-sala{font:900 21px/1.2 Sansita,Asap,sans-serif}.dentro-sala i.color{width:17px;height:19px;transform:translateY(2px)}.colores input:disabled+span{opacity:.38}
+.pensando{padding:16px 0;font-size:18px}
+.qr{background:#fffdf6;border-radius:8px;padding:2px;box-shadow:0 0 0 7px var(--acento),0 10px 16px rgb(0 0 0/.4)}.qr svg{display:block;width:100%;height:auto}
+.cartel-sala{display:grid;justify-items:center;gap:clamp(8px,1.7vh,18px);text-align:center;border:0 solid transparent;border-radius:11px;background:var(--pano) 0 0/224px 224px var(--panel);border-image:var(--marco) 50/25px/4px round;box-shadow:0 24px 34px -8px rgb(0 0 0/.6);padding:clamp(18px,3vh,34px) clamp(20px,2.4vw,40px)}
+.cartel-sala .guia{font:900 clamp(18px,2.7vh,32px)/1.1 Sansita,Asap,sans-serif}.cartel-sala .qr{width:clamp(150px,39vh,480px);margin:6px}.cartel-sala .o{color:var(--suave);font-size:clamp(14px,1.8vh,21px);max-width:23em;overflow-wrap:anywhere}.cartel-sala .o b{color:var(--tinta)}
+.letras{display:flex;gap:.24em;font:900 clamp(34px,6.6vh,76px)/1 Sansita,Asap,sans-serif}.letras span{display:grid;place-items:center;min-width:1.22em;padding:.1em .12em .16em;border:0 solid transparent;border-radius:9px;background:var(--panoOp) 0 0/64px 64px var(--panel2);border-image:var(--oOp) 50/19px/3px round}
+.sitios-sala{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}.sitios-sala li{display:flex;align-items:center;justify-content:center;gap:2px;padding:8px 6px;border-radius:9px;background:var(--vaciado);color:var(--tintaV);font-size:clamp(14px,1.8vh,21px);white-space:nowrap;box-shadow:inset 0 3px 5px rgb(0 0 0/.42);opacity:.7}.sitios-sala li span{overflow:hidden;text-overflow:ellipsis}.sitios-sala li.dentro{opacity:1;font-weight:800;box-shadow:inset 0 3px 5px rgb(0 0 0/.42),0 0 0 4px var(--acento)}.sitios-sala li.auto{opacity:1}
+@media(min-aspect-ratio:115/100){#menu .cartel-sala{position:absolute;right:max(3.6vw,18px);top:50%;transform:translateY(-50%);width:min(52vw,760px)}}
+@media(max-aspect-ratio:115/100){#menu .cartel-sala{order:-1;margin:12px 12px 0}#menu .cartel-sala .qr{width:min(46vw,24vh)}.sitios-sala{gap:8px}#menu:has(.cartel-sala) h1{display:none}}
+.con-qr .cuerpo{display:grid;justify-items:center;gap:22px;text-align:center;padding-bottom:26px}.con-qr .qr{width:min(60vh,78vw,460px);margin-top:10px}
+.corte{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;padding:10px 20px;border-radius:9px;background:var(--panoNo) 0 0/64px 64px var(--acento);color:var(--tintaNo);text-shadow:var(--sombraNo);font-weight:800;box-shadow:0 8px 14px rgb(0 0 0/.5);width:max-content;max-width:92vw;text-align:center}
+
+/* la pantalla común: letras para leer desde el sofá, y cada cual en su lado de la mesa */
+#mesa[data-tele]{--u:min(1vw,1.78vh);--lado:calc(var(--u)*21);--isla:calc(var(--u)*13.5);display:block;padding:0}
+[data-tele] .lado{position:absolute;top:calc(var(--u)*1.4);bottom:calc(var(--u)*1.4);width:var(--lado);display:flex;flex-direction:column;justify-content:space-evenly}[data-tele] .izq{left:calc(var(--u)*1.6)}[data-tele] .der{right:calc(var(--u)*1.6)}
+[data-tele] .rincon{grid-template-rows:auto var(--isla);margin:0;grid-area:auto}
+[data-tele] .vecino,[data-tele] .vecino.turno{padding:calc(var(--u)*.55) calc(var(--u)*.9) calc(var(--u)*.55) calc(var(--u)*.6);gap:0 calc(var(--u)*.8)}[data-tele] .vecino.turno{box-shadow:0 0 0 calc(var(--u)*.42) var(--acento),0 9px 14px rgb(0 0 0/.45)}
+[data-tele] .vecino .puntos{width:calc(var(--u)*4.4);height:calc(var(--u)*4.95)}[data-tele] .vecino .puntos strong{font-size:calc(var(--u)*2.7)}[data-tele] .nombre{font-size:calc(var(--u)*1.75);line-height:1.15}[data-tele] .vecino .datos{font-size:calc(var(--u)*1.45);gap:calc(var(--u)*1)}[data-tele] .vecino .dato:nth-child(n+3){display:flex}[data-tele] .dato img{width:calc(var(--u)*1.35);height:calc(var(--u)*1.8);object-fit:contain}[data-tele] .vecino .premio{width:calc(var(--u)*2.3)}
+[data-tele] .aviso{position:absolute;left:50%;top:calc(var(--u)*1.5);transform:translateX(-50%);width:max-content;max-width:calc(100vw - var(--lado)*2 - var(--u)*8);padding:calc(var(--u)*.9) calc(var(--u)*2.4)}[data-tele] .aviso p{font-size:calc(var(--u)*1.95);line-height:1.2}[data-tele] .aviso .nota{font-size:calc(var(--u)*1.35)}
+[data-tele] .utiles{position:absolute;right:calc(var(--lado) + var(--u)*3);bottom:calc(var(--u)*1.4);top:auto;display:flex;gap:10px;padding:0;opacity:.75;transition:opacity .2s}[data-tele] .utiles:hover,[data-tele] .utiles:focus-within{opacity:1}
+.cartel{position:absolute;left:calc(var(--lado) + var(--u)*3);bottom:calc(var(--u)*1.4);display:grid;gap:10px;max-width:calc(var(--u)*30);pointer-events:auto;font-size:calc(var(--u)*1.35)}.cartel .codigo{justify-self:start;padding:.4em 1em;border-radius:9px;background:var(--pano) 0 0/224px 224px var(--panel);box-shadow:0 5px 9px rgb(0 0 0/.4)}.cartel .codigo b{font:900 1.25em/1 Sansita,Asap,sans-serif;letter-spacing:.1em}
+.falta-alguien{display:grid;gap:10px;padding:1em 1.2em;border:0 solid transparent;border-radius:9px;background:var(--pano) 0 0/224px 224px var(--panel);border-image:var(--oPano) 50/19px/3px round;box-shadow:0 0 0 5px var(--acento),0 8px 14px rgb(0 0 0/.5)}.falta-alguien .chico{justify-self:start;font-size:.95em}
+[data-tele] .ensena img{width:min(34vh,30vw);height:auto}
+@media(max-aspect-ratio:11/10){#mesa[data-tele]{--u:1.7vw;--lado:46vw;--isla:calc(var(--u)*7.5)}[data-tele] .lado{bottom:auto;justify-content:start;gap:8px}[data-tele] .aviso{top:auto;bottom:calc(var(--u)*6);max-width:92vw}.cartel{left:12px}[data-tele] .utiles{right:12px}}
+#menu .panel p{display:block;text-align:left;text-wrap:pretty}#menu .panel .nota{font-size:15px}
+[data-tele] .aviso.tirada{padding:calc(var(--u)*1.5) calc(var(--u)*3.6);box-shadow:0 0 0 calc(var(--u)*.5) var(--acento),0 14px 22px rgb(0 0 0/.5)}[data-tele] .aviso.tirada p{font-size:calc(var(--u)*3.6)}
+/* letreros y botones que en el móvil van justos */
+@media(max-width:619px){.acciones .cambio{flex:none;font-size:13px;padding-inline:11px}#mesa[data-placas="5"] .placa{padding-inline:0;font-size:11px}#mesa:is([data-placas="6"],[data-placas="7"]) .placa{padding-inline:0;font-size:9.8px}}

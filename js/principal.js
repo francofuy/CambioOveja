@@ -12,6 +12,8 @@ import { AMPLIACIONES, HAY, mapaDe, metaDe } from './ampliaciones.js';
 import { ESCENARIOS, VARIANTES, ajusta, aviso, cabeMapa, escenario, sinRumbo } from './combinaciones.js';
 import { ENCARGOS, encargosDe } from './rumbo.js';
 import { LECCIONES, ejemploDe } from './lecciones.js';
+import { AMIGOS } from './amigos.js';
+import { limpiaCodigo } from './red.js';
 
 const BASE = { paleta: 'brasa', calidad: 'auto', sonido: true, ritmo: 'normal', ofertas: true, nivel: 'normal', rivales: 3, color: 'rojo', nombre: '', tablero: 'equilibrado', con: [], esc: {}, fx: Array(12).fill(1) };
 const hexRGB = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -27,7 +29,7 @@ class App {
   sortea() { return Math.floor(Math.random() * 2 ** 31); }
   viste(id) { vistePaleta(id); const l = ['mediodia', 'bruma', 'caramelo'].includes(id); document.documentElement.style.colorScheme = l ? 'light' : 'dark'; if (this.E) this.E.veloC = hexRGB(PALETAS[id].ui.fondo); }
   // Un ejemplo no es una partida: si había una a medias, es esa la que se conserva
-  estado() { const M = this.mesa, otra = !!M?.lec || !!M?.ajena; return { donde: M?.lec ? 'menu' : this.donde, partida: otra ? this.previa || null : M?.fin === false ? M.J : null }; }
+  estado() { const M = this.mesa, otra = !!M?.lec || !!M?.ajena || !!M?.red; return { donde: M?.lec || M?.red ? 'menu' : this.donde, partida: otra ? this.previa || null : M?.fin === false ? M.J : null }; }
 
   // Lo que se elige en «Ampliaciones», tal como lo quiere el motor
   get extras() { const a = this.aj, q = ajusta(HAY.filter((k) => (k === 'dos' ? a.rivales === 1 : a.con.includes(k))), a.esc), esc = Object.fromEntries(q.con.filter((k) => AMPLIACIONES[k].mapas).map((k) => [k, mapaDe(k, q.esc)])); if (q.con.includes('rumbo')) esc.rumbo = encargosDe(q.esc).join('+'); return { con: q.con, esc }; }
@@ -46,7 +48,7 @@ class App {
     this.canvas.addEventListener('webglcontextrestored', () => this.rehace().catch((e) => console.error(e)));
     new ResizeObserver(() => this.mide()).observe(document.body); requestAnimationFrame(this.bucle);
     if (antes?.donde === 'mesa' && this.previa) { this.fuera(); $('#menu').hidden = true; this.donde = 'mesa'; this.mesa.sigue(this.previa); return; }
-    this.fuera(); this.menu();
+    this.fuera(); this.menu(); const sala = limpiaCodigo(new URLSearchParams(location.search).get('sala')); if (sala.length === 4) this.unirse(sala);   // se llega con el QR
   }
   // Crea la escena: al arrancar y cuando el dispositivo suelta la tarjeta gráfica y la devuelve
   async escena(avisa) {
@@ -54,8 +56,8 @@ class App {
     E.veloC = hexRGB(PALETAS[this.aj.paleta].ui.fondo); E.calmado = true; E.paleta(this.aj.paleta, 0); E.calmado = calma;
   }
   async rehace() {
-    const J = this.donde === 'mesa' && !this.mesa.fin ? this.mesa.J : null; await this.escena(); this.mesa.E = this.E; this.E.base = this.ritmo; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); this.sinImagen = this.quieto = false; this.antes = null;
-    if (J) { const l = this.mesa.lec; this.mesa.deja(); this.aMesa(() => (l ? this.mesa.leccion(l.k, l.vuelve) : this.mesa.sigue(J))); } else this.menu();
+    const red = this.donde === 'mesa' && this.mesa.red, J = this.donde === 'mesa' && (red || !this.mesa.fin) ? this.mesa.J : null; await this.escena(); this.mesa.E = this.E; this.E.base = this.ritmo; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); this.sinImagen = this.quieto = false; this.antes = null;
+    if (J) { const l = this.mesa.lec; this.mesa.deja(); this.aMesa(() => (red ? this.mesa.enRed(J, red) : l ? this.mesa.leccion(l.k, l.vuelve) : this.mesa.sigue(J))); } else this.menu();
   }
   valida(J) { try { return !!J && (J.v === 1 ? J.hex.length === 19 : J.v === 2 && J.con.every((k) => HAY.includes(k)) && J.hex.length === (J.celdas?.length || 19)) && J.fase !== 'fin' && (!J.mur || Array.isArray(J.mur.feria)) && (!J.rumbo || J.fletes || J.fase !== 'inicio') && (!['faros', 'telares', 'obras', 'nidos'].includes(J.mar?.esc) || J.mar.v === 2) && J.jug.length > 1 && new Partida({ J }).puntos(0) >= 0; } catch { return false; } }
   fuera() { const c = $('#carga'); c.classList.add('sale'); setTimeout(() => c.remove(), this.prueba ? 0 : 420); }
@@ -100,8 +102,8 @@ class App {
 
   // ---------- menú ----------
   menu() {
-    if (this.donde === 'mesa') { if (!this.mesa.lec && !this.mesa.ajena) this.previa = this.mesa.fin ? null : this.mesa.J; this.mesa.deja(); } this.donde = 'menu'; const m = $('#menu'), sig = this.previa && lee('partida', this.previa) ? this.previa : null, b = (t, f, cl = '') => h('button.ancho' + cl, { text: t, on: { click: () => { this.son.toca('clic'); f(); } } });
-    m.replaceChildren(h('div.cabeza', {}, h('h1', {}, h('img', { src: 'recursos/iconos/logo.webp', alt: NOMBRE, width: 1100, height: 619 })), h('p', { text: 'Levanta poblados, comercia con tus vecinos y llega antes que nadie a la meta.' }), h('nav' + (sig ? '.con-partida' : ''), { 'aria-label': 'Menú' }, sig ? b('Seguir la partida', () => this.viaja(() => this.mesa.sigue(sig, true)), '.si') : null, b(sig ? 'Partida nueva' : 'Jugar', () => this.preparar(), sig ? '' : '.si'), b('Cartas', () => this.galeria()), b('Cómo se juega', () => this.guia()), b('Ajustes', () => this.ajustes()), h('claude-share', { hidden: true }, b('Compartir', () => {})))), h('div.pie', {}, this.paletas('m'), this.sinGrafica ? h('p.lento', { text: 'Este navegador dibuja sin tarjeta gráfica y la isla irá a saltos. Prueba a activar la aceleración por hardware en sus ajustes.' }) : null));
+    if (this.donde === 'mesa') { if (!this.mesa.lec && !this.mesa.ajena && !this.mesa.red) this.previa = this.mesa.fin ? null : this.mesa.J; this.mesa.deja(); } this.donde = 'menu'; const m = $('#menu'), sig = this.previa && lee('partida', this.previa) ? this.previa : null, b = (t, f, cl = '') => h('button.ancho' + cl, { text: t, on: { click: () => { this.son.toca('clic'); f(); } } });
+    m.replaceChildren(h('div.cabeza', {}, h('h1', {}, h('img', { src: 'recursos/iconos/logo.webp', alt: NOMBRE, width: 1100, height: 619 })), h('p', { text: 'Levanta poblados, comercia con tus vecinos y llega antes que nadie a la meta.' }), h('nav' + (sig ? '.con-partida' : ''), { 'aria-label': 'Menú' }, sig ? b('Seguir la partida', () => this.viaja(() => this.mesa.sigue(sig, true)), '.si') : null, b(sig ? 'Partida nueva' : 'Jugar', () => this.preparar(), sig ? '.medio' : '.si'), b('Jugar con amigos', () => this.amigos(), '.medio'), b('Cartas', () => this.galeria(), '.trio'), b('Cómo se juega', () => this.guia(), '.trio'), b('Ajustes', () => this.ajustes(), '.trio'), h('claude-share', { hidden: true }, b('Compartir', () => {}))), h('div.pie', {}, this.paletas('m'), this.sinGrafica ? h('p.lento', { text: 'Este navegador dibuja sin tarjeta gráfica y la isla irá a saltos. Prueba a activar la aceleración por hardware en sus ajustes.' }) : null)));
     m.className = ''; m.hidden = false; this.E.deriva = 0; this.pon = null; this.sala(sig); this.mide(); $('#menu h1 img').addEventListener('load', () => this.mide());
   }
   // ---------- la sala del inicio: lo que hay en la mesa es lo que se ha elegido ----------
@@ -116,7 +118,7 @@ class App {
   // ---------- ejemplos de la guía ----------
   // Se juegan en la mesa de verdad. La partida que hubiera se queda como estaba y se retoma al salir
   async leccion(k, pag) {
-    const M = this.mesa; if (!LECCIONES[k] || this.donde === 'viaje' || this.donde === 'carga' || this.abriendo) return false; this.abriendo = true; try { await this.E.paquetes(LECCIONES[k].con); } catch (e) { console.warn(e.message); return false; } finally { this.abriendo = false; }
+    const M = this.mesa; if (M.red) { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); M.brinda('Los ejemplos se prueban fuera de una partida con amigos.'); return true; } if (!LECCIONES[k] || this.donde === 'viaje' || this.donde === 'carga' || this.abriendo) return false; this.abriendo = true; try { await this.E.paquetes(LECCIONES[k].con); } catch (e) { console.warn(e.message); return false; } finally { this.abriendo = false; }
     const v = M.lec ? { ...M.lec.vuelve } : { donde: this.donde, vista: this.donde === 'mesa' ? this.E.meta && { ...this.E.meta } : null }; if (pag !== undefined) v.pag = pag; if (this.donde === 'mesa') { if (!M.lec) this.previa = M.fin ? null : M.J; M.deja(); } document.querySelectorAll('dialog[open]').forEach((d) => d.close()); this.aMesa(() => M.leccion(k, v)); return true;
   }
   saleLeccion() { const M = this.mesa, v = M.lec?.vuelve || {}; M.deja(); if (v.donde === 'mesa' && this.previa) this.aMesa(() => M.sigue(this.previa)); else this.menu(); if (v.pag === 'panel') this.preparar(); else if (v.pag !== undefined) this.guia(v.pag); }
@@ -210,6 +212,7 @@ class App {
   }
 }
 
+Object.assign(App.prototype, AMIGOS);
 const app = (window.app = new App()), inicia = (d) => app.arranca(d);
 if (window.claude?.hot?.ready) window.claude.hot.ready(inicia); else inicia();
 window.claude?.hot?.snapshot?.(() => app.estado());

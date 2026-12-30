@@ -4,6 +4,14 @@ Juego de mesa en 3D para el navegador: levanta poblados, comercia con tus vecino
 
 **Jugar:** https://francofuy.github.io/CambioOveja/
 
+## Con amigos
+
+1. Abre el juego en una tele o un ordenador y entra en «Jugar con amigos» → «Abrir una sala».
+2. Cada persona apunta con su móvil al código QR, o escribe las cuatro letras de la sala.
+3. La pantalla común enseña el tablero y las fichas de todos; cada móvil, su mano y sus fichas. Los dados se tiran en el móvil y caen en la pantalla común.
+
+Los aparatos se conectan entre sí. El servicio gratuito de [PeerJS](https://peerjs.com) solo los presenta. Va mejor con todos en la misma wifi.
+
 ## En tu ordenador
 
 ```bash
@@ -14,7 +22,7 @@ y abre http://localhost:8123
 
 ## Dentro
 
-- `index.html`, `css/`, `js/`: el juego. Sin bibliotecas: JavaScript en módulos y WebGL 2.
+- `index.html`, `css/`, `js/`: el juego. JavaScript en módulos y WebGL 2. Solo lleva una biblioteca, PeerJS (licencia MIT, en `js/ajeno/`), para jugar con amigos.
 - `recursos/`: modelos, cartas, iconos, letras y la guía en PDF.
 - `herramientas/`: pruebas, modelos de Blender y la guía. Todo está explicado en `herramientas/NOTAS.md`.
 

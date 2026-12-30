@@ -1,6 +1,6 @@
 # Cambio Oveja: notas del proyecto
 
-Juego de mesa en 3D para el navegador. No usa bibliotecas: JavaScript en módulos, WebGL 2 y CSS.
+Juego de mesa en 3D para el navegador. JavaScript en módulos, WebGL 2 y CSS, sin bibliotecas. La única excepción es PeerJS (`js/ajeno/`, licencia MIT), que solo se carga al jugar con amigos.
 
 ## Verlo en local
 `node herramientas/servidor.mjs` y abrir http://localhost:8123. Con `?prueba` el juego va paso a paso, sin animaciones (para las pruebas). `?paleta=faro` elige la paleta.
@@ -34,7 +34,7 @@ Juego de mesa en 3D para el navegador. No usa bibliotecas: JavaScript en módulo
 Se abren desde la guía, desde «Partida nueva» y desde «Reglas de esta partida».
 
 ## La guía
-1. `node herramientas/ilustra.mjs carpeta nombre…` hace las ilustraciones con el motor gráfico. Las escenas están en `herramientas/escenas-guia.mjs`. Una escena puede partir de un ejemplo ya empezado (`lec`, `hasta`).
+1. `node herramientas/ilustra.mjs carpeta nombre…` hace las ilustraciones con el motor gráfico, y los guiones `pantallas` y `amigos`, las fotos de la interfaz. Las escenas están en `herramientas/escenas-guia.mjs`. Una escena puede partir de un ejemplo ya empezado (`lec`, `hasta`).
 2. `python3 herramientas/guia-fotos.py carpeta` las recorta y las deja en `herramientas/guia/ilus/`.
 3. Textos: `guia-textos.mjs` (juego básico y orden de las páginas), `guia-ampliaciones.mjs` (ampliaciones, mezclas, ejemplos y equivalencias) y `guia-piezas.mjs` (iconos, listas, `prueba()` para un ejemplo, `ir()` para saltar a otra página, `web()` para un enlace).
 4. `node herramientas/guia.mjs` hace el PDF y `recursos/guia/guia.json`, y avisa de las páginas que se pasan de largo. En el JSON, `z` son las zonas que se pulsan: `[x %, y %, ancho %, alto %, 'juega' | 'ir' | 'web', valor, nombre]`.
@@ -45,6 +45,20 @@ Lo que son números no se escribe a mano. Los puntos para ganar salen de `metaDe
 ## El barco mercante
 Al cambiar en un puerto (3:1 o 2:1), `mesa.travesia` pide a `js/mercante.js` un viaje: el barco atraca en el puerto, carga, navega hasta la isla de quien cambia y descarga. El 4:1 con el banco no lleva barco. La ruta se busca sobre el agua (`ruta`, una cuadrícula) sin rozar islas ni cartas; `franco` y `holgura` dicen cuánto sitio queda. Tocar la pantalla lo acelera; con movimiento reducido se usa el gesto corto de siempre. Los modelos son el paquete `puerto` (`herramientas/blender/amplia_puerto.py`).
 Pruebas: `guiones/mercante-rutas.mjs` (todos los puertos, islas y mapas), `guiones/mercante-vivo.mjs` (un cambio con los botones, en tiempo real) y `guiones/mercante.mjs` (fotos de un viaje).
+
+## Jugar con amigos
+Una pantalla común (tele u ordenador) y un móvil por persona. Los aparatos se conectan entre sí (WebRTC). El servicio público y gratuito de PeerJS solo los presenta: el código de la sala, cuatro letras, es la dirección `cambio-oveja-XXXX`, y el QR lleva a `?sala=XXXX`.
+- `js/red.js`: abrir, entrar y saber si alguien sigue ahí (señal cada 4 s; a los 14 s sin nada se da por perdido). `WEB` es la dirección de la página del juego: hay que cambiarla si se muda.
+- `js/sala.js`: `Sala` (en la pantalla común) es el árbitro. Prueba cada jugada en una copia y la reparte con su número y una huella del estado. `Mando` (en el móvil) la aplica en su propia `Partida`; si la huella no coincide, pide el estado entero. Por eso el motor no puede usar nada al azar que no salga de `J`.
+- `js/mesa-red.js`: lo que cambia en la mesa (tratos entre personas, espera, cubilete, pantalla de tele). `js/amigos.js`: menús, sala de espera y QR. `js/qr.js`: el dibujo del QR.
+- Los dados: `cogeDados`, `agita`, `lanzaDados` y `guardaDados`, en `js/escena.js`. En el móvil crecen (`sitioGrande`) y en la tele la cámara se acerca cuando tira una persona.
+- La sala se guarda en la pantalla común (`sala`) y el sitio de cada cual en su móvil (`asiento`, `ficha`), para volver tras un corte o una recarga.
+- Límites: hace falta internet para entrar; algunas redes móviles o de empresa no dejan conectar dos aparatos; dentro de un artefacto de Claude no se permite, y el menú lo dice; los datos de todas las manos viajan a todos los móviles, aunque no se enseñen.
+
+Pruebas, en `herramientas/red/`. `replica.mjs` no necesita nada. `fuera.mjs` usa el servicio público. Las demás (`tele.mjs corto|todo`, `corte.mjs`, `dados.mjs`) necesitan `servidor.mjs` en marcha y un servicio de presentación propio: `npx --yes peer --port 9000`. Las fotos van a la carpeta `DIR`.
+
+## La interfaz de fieltro
+`css/estilo.css` coloca y `css/taller.css` viste: fieltro cosido, pespuntes y botones de madera. Las texturas están en `recursos/interfaz/` (diez por paleta) y salen de `herramientas/blender/interfaz.py`, que las dibuja, e `interfaz-corta.py`, que las recorta. Los bordes son `border-image`: si cambia el tamaño de una textura, cambian sus cortes en `taller.css`. Los colores de cada paleta están en `js/paletas.js`; después de tocarlos, `guiones/contraste.mjs`.
 
 ## Modelos, cartas e iconos
 Guiones de Blender 5.3 en `herramientas/blender/`, que se ejecutan desde esa carpeta (z hacia arriba): `isla.py`, `casa.py`, `amplia*.py`, `cartas.py`, `escenas_*.py`, `iconos*.py`. `exporta.py` y `exporta_cartas.py` los pasan a `recursos/`.
