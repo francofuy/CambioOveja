@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.pyc
+JUGAR.html
+.DS_Store
