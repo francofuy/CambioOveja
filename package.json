@@ -1,0 +1,1 @@
+{ "name": "cambio-oveja", "private": true, "type": "module", "scripts": { "prueba": "node herramientas/pruebas.mjs" } }

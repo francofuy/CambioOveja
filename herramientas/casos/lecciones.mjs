@@ -1,0 +1,17 @@
+// Comprueba que cada ejemplo de js/lecciones.js se puede jugar tal y como está escrito: node herramientas/casos/lecciones.mjs [ejemplo…] [-v]
+import { LECCIONES, ORDEN, monta, hazCon, jugada, casa } from '../../js/lecciones.js'; import { Partida, HEX, CRUCE, BORDE } from '../../js/motor.js';
+const A = process.argv.slice(2), v = A.includes('-v'), L = A.filter((x) => x !== '-v'); let mal = 0;
+for (const k of L.length ? L : ORDEN) {
+  const X = LECCIONES[k], di = (t) => { mal++; console.log(`  MAL  ${k}: ${t}`); }; let P; try { P = monta(k); } catch (e) { di(`no se monta: ${e.message}`); continue; } const J = P.J, antes = J.jug.map((_, j) => P.puntos(j));
+  // El tablero de salida tiene que ser de una partida posible: nada encima de nada, dos bordes entre edificios y rutas unidas a algo propio
+  const E = J.jug.flatMap((p) => [...p.poblados, ...p.ciudades]); if (new Set(E).size !== E.length) di('dos edificios en el mismo cruce'); for (const a of E) for (const b of CRUCE[a].v) if (E.includes(b)) di(`edificios pegados en ${a} y ${b}`);
+  const B = J.jug.flatMap((p) => [...p.caminos, ...(p.barcos || []), ...(p.puentes || [])]); if (new Set(B).size !== B.length) di('dos piezas en el mismo borde');
+  J.jug.forEach((p, j) => { const T = [...p.caminos, ...(p.barcos || []), ...(p.puentes || [])], ok = new Set([...p.poblados, ...p.ciudades]); let n = -1; while (n !== ok.size) { n = ok.size; for (const e of T) for (const [a, b] of [[BORDE[e].a, BORDE[e].b], [BORDE[e].b, BORDE[e].a]]) if (ok.has(a)) ok.add(b); } for (const e of T) if (!ok.has(BORDE[e].a)) di(`el borde ${e} de ${p.nombre} no está unido a nada suyo`); for (const e of p.caminos) if (!P.tierra(e)) di(`el camino ${e} de ${p.nombre} va por el agua`); for (const e of p.barcos || []) if (!P.agua(e)) di(`el barco ${e} de ${p.nombre} va por tierra`); for (const w of [...p.poblados, ...p.ciudades]) if (!CRUCE[w].h.some((h) => P.firme(h))) di(`el edificio ${w} de ${p.nombre} está en el agua`); for (const g of p.tropa || []) if (!J.asalto && (!ok.has(g.v) || E.includes(g.v))) di(`el guardia ${g.v} de ${p.nombre} está mal puesto`); if (p.m.reduce((s, x) => s + x, 0) > 7) di(`${p.nombre} empieza con más de 7 cartas`); });
+  for (const [i, q] of X.pasos.entries()) {
+    for (const h of q.ver || []) if (!HEX[h]) di(`paso ${i + 1}: no existe la losa ${h}`); if (!q.haz) { if (v) console.log(`   ${i + 1}. (leer) ${q.t}`); continue; }
+    const j = q.j || 0, quien = P.quien(); if (!quien.includes(j)) { di(`paso ${i + 1}: le toca a ${quien} y no a ${j} (fase ${J.fase}, espera ${JSON.stringify(J.espera?.map((x) => [x.j, x.que]))})`); break; }
+    try { const a = jugada(P, q.haz); if (!casa(q.haz, a)) di(`paso ${i + 1}: la jugada no casa con el paso`); const S = hazCon(P, { ...a, ...(a.t === 'elige' ? { j } : {}) }, q.sale); if (v) console.log(`   ${i + 1}. [${j}] ${JSON.stringify(q.haz)} → ${S.map((x) => x.t + (x.n !== undefined ? ':' + x.n : '')).join(' ')}   puntos ${J.jug.map((_, w) => P.puntos(w))}   cartas ${J.jug[0].m}${J.jug[0].plata !== undefined ? '   reales ' + J.jug.map((p) => p.plata) : ''}`); } catch (e) { di(`paso ${i + 1}: ${e.message} (fase ${J.fase})`); break; }
+  }
+  console.log(`${k.padEnd(16)} ${X.pasos.length} pasos, puntos ${antes} → ${J.jug.map((_, j) => P.puntos(j))}`);
+}
+console.log(mal ? `${mal} fallos` : 'todos los ejemplos se juegan como están escritos'); process.exit(mal ? 1 : 0);

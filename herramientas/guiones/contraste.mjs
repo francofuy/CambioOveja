@@ -1,0 +1,6 @@
+// Contraste WCAG de las parejas de color que usa la interfaz, en las cinco paletas
+import { PALETAS, ORDEN, EQUIPOS } from '../../js/paletas.js';
+const L = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }, C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const T = [['tinta', 'fondo', 4.5], ['tinta', 'panel', 4.5], ['tinta', 'panel2', 4.5], ['suave', 'panel', 4.5], ['suave', 'panel2', 4.5], ['suave', 'fondo', 4.5], ['sobre', 'acento', 4.5], ['fondo', 'tinta', 4.5], ['foco', 'panel', 3], ['foco', 'fondo', 3], ['acento', 'panel', 3], ['linea', 'panel', 1.2]];
+for (const k of ORDEN) { const u = PALETAS[k].ui; const m = T.map(([a, b, min]) => { const r = C(u[a], u[b]); return `${a}/${b} ${r.toFixed(2)}${r < min ? ' <-- ' + min : ''}`; }); console.log(k.padEnd(9), m.filter((x) => x.includes('<--')).join(' | ') || 'todo pasa', '   [sobre/acento', C(u.sobre, u.acento).toFixed(2) + ']'); }
+for (const k in EQUIPOS) console.log(k, 'texto sobre color', C(EQUIPOS[k].tinta === '#fff' ? '#ffffff' : EQUIPOS[k].tinta, EQUIPOS[k].css).toFixed(2));

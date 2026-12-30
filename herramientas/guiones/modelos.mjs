@@ -1,0 +1,9 @@
+// Modelos sueltos de un paquete, vistos con el motor del juego: node pagina.mjs guiones/modelos.mjs PAQUETE "modelo[*escala][@giro][^alto],…;otra fila" foto.png [ancho,alto] [zoom] [inclinación] [paleta] [paso]
+export default async ({ abre, foto, args: [paq, filas, f, tam = '1400,800', zoom = '0.62', pitch = '0.75', pal = 'brasa', paso = '0.8'] }) => {
+  const [w, h] = tam.split(',').map(Number), p = await abre({ w, h, previo: { ajustes: { paleta: pal, calidad: 'alta' } } });
+  await p.evaluate(async ([paq, filas, zoom, pitch, paso]) => {
+    const E = app.E, { copia, LIBRE, AGUA } = await import('/js/islas.js'); await E.paquete(paq); document.querySelectorAll('body > *:not(canvas)').forEach((e) => { e.style.display = 'none'; }); if (app.sala) app.sala = null; E.enCasa = false; E.saleCasa?.(); E.coloca(null); E.lotes.forEach((l) => l.vacia?.()); E.fic = []; E.ex = new Map(); const F = filas.split(';').map((x) => x.split(',')), S = E.lote('losa_desierto_0', 30);
+    F.forEach((L, j) => L.forEach((t, i) => { const [, m, s = 1, g = 0, z = 0] = t.match(/^([\w]+)(?:\*([\d.]+))?(?:@([-\d.]+))?(?:\^([-\d.]+))?/), x = (i - (L.length - 1) / 2) * paso, y = ((F.length - 1) / 2 - j) * paso * 1.15, mar = /flota|boya|muelle|balsa|barco/.test(m); if (!mar && !/^losa/.test(m)) S.mete(copia(x, y, -0.02, paso * 0.55, 0.52, LIBRE)); const l = E.lote(m, 1); if (/dorso|dado/.test(m)) l.giro = null; l.mete(copia(x, y, mar ? AGUA - 0.03 + +z : 0.05 + +z, +s, +g, LIBRE, 0, 0.3, i % 2 ? [0.12, 0.24, 0.62] : [0.55, 0.06, 0.05])); }));
+    Object.assign(E.meta, { x: 0, y: 0, yaw: 0, zoom: +zoom, pitch: +pitch }); Object.assign(E.cam, E.meta); E.zona = [0, 0, innerWidth, innerHeight]; E.encuadra?.([0, 0, innerWidth, innerHeight], true); E.despeja();
+  }, [paq, filas, zoom, pitch, +paso]); await foto(p, f); await p.context().close();
+};

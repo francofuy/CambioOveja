@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Prueba de escena</title><style>html,body{margin:0;height:100%;background:#222}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { Escena } from '../js/escena.js'; import { Partida } from '../js/motor.js'; import { decidir } from '../js/ia.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d); window.errores = [];
+try {
+  const t0 = performance.now(), E = window.E = new Escena(document.getElementById('c')); E.nivel = q.get('calidad') || 'media'; await E.carga('../recursos/'); window.tCarga = performance.now() - t0;
+  const col = ['rojo', 'azul', 'crema', 'teja'], P = window.P = new Partida({ semilla: num('semilla', 11), jugadores: col.map((c) => ({ nombre: c, color: c, bot: true, fino: 1 })) }); let n = num('jugadas', 260); while (n-- > 0 && P.J.fase !== 'fin') P.hacer(decidir(P, P.J.fase === 'descartar' ? +Object.keys(P.J.descartes)[0] : P.J.turno));
+  E.calmado = true; E.paleta(q.get('paleta') || 'brasa', 0); E.tablero(P.J, false); E.calmado = false; const fx = q.get('fx'); if (fx) fx.split(',').forEach((i) => { E.fx[+i] = 0; });
+  E.encuadra(q.has('zona') ? q.get('zona').split(',').map(Number) : undefined); E.vuela({ yaw: num('yaw', 0), pitch: num('pitch', 0.93), zoom: num('zoom', 1), x: num('x', 0), y: num('y', 0) }, true); E.t = num('t', 12); E.avanza(0.001); if (q.has('marca')) { const [t, p] = q.get('marca').split(':'); E.marcas(t, t === 'cruce' ? [3, 8, 14, 20, 26, 33, 40] : t === 'borde' ? [5, 9, 20, 31, 44, 60] : [1, 4, 7, 12], 'rojo', { pieza: p }); E.elige(t === 'cruce' ? 20 : t === 'borde' ? 20 : 7); }
+  const t1 = performance.now(); E.dibuja(); const gl = E.gl, px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); window.tFoto = performance.now() - t1; const e = gl.getError(); if (e) window.errores.push('GL ' + e.toString(16)); window.info = { carga: Math.round(window.tCarga), foto: Math.round(window.tFoto), triangulos: Math.round(E.cuenta), lotes: E.lotes.length, dist: E.dist, pxU: E.pxU };
+} catch (e) { window.errores.push(String(e && e.stack || e)); }
+window.listo = true;
+</script>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cambio Oveja</title>
+<meta name="claude:search" content="Cambio Oveja es un juego de mesa en 3D para una persona contra uno, dos o tres rivales automáticos: se levantan poblados, caminos y ciudades en una isla de hexágonos, se reparten recursos con dos dados y se comercia hasta llegar a la meta. Tiene cuatro ampliaciones que se combinan entre sí: Mar abierto, Murallas, Caminos y mareas y Rumbo incierto. La guía ilustrada explica las reglas, las cartas y cada mezcla, con 30 ejemplos que se juegan en la mesa. Juego de colonizar islas, tablero hexagonal, estrategia, recursos, dados, barcos, expansiones.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" href="recursos/fuentes/sansita-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="isla" aria-hidden="true"></canvas>
+<section id="menu" hidden></section>
+<section id="mesa" hidden></section>
+<section id="carga">
+  <h1>Cambio Oveja</h1>
+  <p id="carga-texto">Levantando la isla</p>
+  <div class="barra" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <noscript>Este juego necesita JavaScript.</noscript>
+</section>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>
