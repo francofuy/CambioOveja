@@ -43,7 +43,17 @@ class Lote {
     gl.bindVertexArray(null);
   }
   mete(v) { if (this.n >= this.cap) this.crece(Math.max(4, this.cap * 2)); this.d.set(v, this.n * 12); this.sucio = true; return this.n++; }
-  cambia(i, k, v) { this.d[i * 12 + k] = v; this.sucio = true; }
+  cambia(i, k, v) { const q = i * 12 + k; if (this.d[q] === Math.fround(v)) return; this.d[q] = v; this.sucio = true; }
+  // Cada cambio sube la versión: así se sabe qué está quieto y no hay que volver a dibujar
+  get sucio() { return this.pide; } set sucio(v) { this.pide = v; if (v) this.ver = (this.ver | 0) + 1; }
+  get giro() { return this.gira; } set giro(v) { this.gira = v; this.ver = (this.ver | 0) + 1; }
+  // Lo que se mueve solo en el sombreador: hojas, espigas, telas, lo que flota y las ovejas que brincan
+  get inquieto() { if (this.verI !== this.ver) { this.verI = this.ver; let q = !!this.m.mece; for (let i = 0; i < this.n && !q; i++) q = this.d[i * 12 + 6] > 0; this.mueve = q; } return this.mueve; }
+  // Caja que ocupan todas sus copias, para no dibujar lo que queda fuera de la imagen
+  get caja() {
+    if (this.verC === this.ver && this.nC === this.n) return this.bulto; this.verC = this.ver; this.nC = this.n; const c = this.m.c, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], r = Math.hypot(Math.abs(c[0]) + this.m.s, Math.abs(c[1]) + this.m.s, Math.abs(c[2]) + this.m.s);
+    for (let i = 0; i < this.n; i++) { const R = r * Math.abs(this.d[i * 12 + 3]) + 0.35; for (let k = 0; k < 3; k++) { const v = this.d[i * 12 + k]; if (v - R < a[k]) a[k] = v - R; if (v + R > b[k]) b[k] = v + R; } } return (this.bulto = [a, b]);
+  }
   vacia() { this.n = 0; }
   dibuja(P, parte = 1) {
     if (!this.n) return; const gl = this.E.gl, m = this.m;
@@ -83,7 +93,7 @@ export class Escena {
     const gl = this.gl, u = new Uint8Array(bin), M = info.materiales.map((m) => {
       const k = JSON.stringify(m); if (this.matK.has(k)) return this.matK.get(k); const i = this.matB.length; if (i >= MATS) throw new Error('Demasiados materiales'); this.matK.set(k, i); this.matB.push({ n: m.n, c: [...m.c1, ...m.c2] }); const pon = (f, v) => this.matD.set(v, (f * MATS + i) * 4), e = m.em.map((x) => x * (EMITE[m.n] ?? 1));
       pon(0, [...m.c1, m.e]); pon(1, [...m.c2, m.be]); pon(2, [m.r[0], m.r[1], m.b, m.m > 0 ? m.m : -m.t]); pon(3, [...e, ESPECIAL[m.n] || 0]); return i; });
-    for (const k in info.modelos) { const m = info.modelos[k]; for (let i = 0, o = m.v[0] + 6; i < m.v[1]; i++, o += 12) u[o] = M[u[o]]; this.mod[k] = { ...m, paq: clave, casa: clave === 'casa' }; }
+    for (const k in info.modelos) { const m = info.modelos[k]; for (let i = 0, o = m.v[0] + 6; i < m.v[1]; i++, o += 12) u[o] = M[u[o]]; this.mod[k] = { ...m, paq: clave, casa: clave === 'casa' }; let mece = false; for (let i = 0, o = m.v[0] + 6; i < m.v[1] && !mece; i++, o += 12) mece = [5, 7, 8].includes(this.matD[(3 * MATS + u[o]) * 4 + 3]); this.mod[k].mece = mece; }
     const P = (this.paq[clave] = { v: gl.createBuffer(), i: gl.createBuffer(), bin, info }); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, P.v); gl.bufferData(gl.ARRAY_BUFFER, bin, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bin, gl.STATIC_DRAW); this.tinte = this.tintes(this.paletaId); this.pintaMat(this.tinte);
   }
   // Modelos de una ampliación: se descargan la primera vez que hacen falta
@@ -101,10 +111,10 @@ export class Escena {
     this.P = P; this.sombraGL(N.sombra); this.ajusta(true);
   }
   sombraGL(n) {
-    const gl = this.gl; if (this.som) { if (this.som.n === n) return; gl.deleteTexture(this.som.tex); gl.deleteFramebuffer(this.som.fb); }
-    const tex = textura(gl, { w: n, h: n, i: gl.DEPTH_COMPONENT24, f: gl.DEPTH_COMPONENT, t: gl.UNSIGNED_INT, filtro: gl.NEAREST }), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const gl = this.gl; if (this.som) { if (this.som.n === n) return; [this.som, this.som.fija].forEach((q) => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); }
+    const una = () => { const tex = textura(gl, { w: n, h: n, i: gl.DEPTH_COMPONENT24, f: gl.DEPTH_COMPONENT, t: gl.UNSIGNED_INT, filtro: gl.NEAREST }), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { tex, fb }; };
     if (!this.sampC) { const s = this.sampC = gl.createSampler(), z = this.sampZ = gl.createSampler(); [s, z].forEach((x) => { gl.samplerParameteri(x, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(x, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }); gl.samplerParameteri(s, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.samplerParameteri(s, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.samplerParameteri(z, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.samplerParameteri(z, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
-    this.som = { n, tex, fb }; this.cuadro = 0;
+    this.som = { n, ...una(), fija: una() }; this.cuadro = 0; this.nuevo = true;
   }
   agua() {   // malla radial: fina junto a la isla y enorme hacia el horizonte
     const gl = this.gl, V = [0, 0], I = [], R = [1, 2, 3, 4, 5, 6, 7, 8.5, 10.5, 13, 17, 23, 32, 60], n = 40;
@@ -270,7 +280,7 @@ export class Escena {
     const gl = this.gl, N = NIVELES[this.nivel], cw = Math.max(1, this.canvas.clientWidth), ch = Math.max(1, this.canvas.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, N.dpr), k = Math.min(1, Math.sqrt(N.px / (cw * ch * dpr * dpr))), W = Math.round(cw * dpr * k), H = Math.round(ch * dpr * k);
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; fuerza = true; } if (!fuerza) return;
     const w = Math.max(2, Math.round(W * this.escala)), h = Math.max(2, Math.round(H * this.escala)), R = (q) => [Math.max(2, Math.round(w * q)), Math.max(2, Math.round(h * q))]; [this.dP, this.dR, this.dN, ...(this.dB || [])].forEach((d) => suelta(gl, d));
-    this.dP = destino(gl, w, h, { prof: true, ms: N.ms }); this.dR = destino(gl, ...R(N.refl), { prof: true }); this.dN = destino(gl, ...R(N.niebla)); this.dB = []; for (let i = 0, a = R(N.brillo || 0.5); i < 5 && a[1] > 5; i++, a = [Math.max(2, a[0] >> 1), Math.max(2, a[1] >> 1)]) this.dB.push(destino(gl, ...a)); this.encuadra();
+    this.dP = destino(gl, w, h, { prof: true, ms: N.ms }); this.dR = destino(gl, ...R(N.refl), { prof: true }); this.dN = destino(gl, ...R(N.niebla)); this.dB = []; for (let i = 0, a = R(N.brillo || 0.5); i < 5 && a[1] > 5; i++, a = [Math.max(2, a[0] >> 1), Math.max(2, a[1] >> 1)]) this.dB.push(destino(gl, ...a)); this.nuevo = true; this.encuadra();
   }
 
   // ---------- fotograma ----------
@@ -292,7 +302,7 @@ export class Escena {
   datos() {
     const M = this.marco, p = this.pal, C = this.cam, W = this.dP.w, H = this.dP.h, yaw = C.yaw + (this.deriva ? Math.sin(this.t * 0.06) * this.deriva : 0), V = this.apunta(yaw), K = this.sala, U = K?.luz(p), w = K ? K.peso : 0, sol = U ? U.sol : p.sol, solC = U ? U.solC : p.solC, haz = p.haz[0] * (1 - w);
     const { SVP, tx, ty, kz } = this.cajaSol(sol), a = this.t * 0.30, f = this.info.faro, rot = [Math.cos(a), Math.sin(a)], hz = nor([rot[0], rot[1], -0.115]), v = nor([-sol[0], -sol[1], 0]), lado = v[0] * Math.cos(yaw) + v[1] * Math.sin(yaw);
-    M.set(V.VP, 0); M.set(SVP, 16); M.set(this.iVP, 32); let o = 48; const w4 = (x, w = 0) => { M[o] = x[0]; M[o + 1] = x[1]; M[o + 2] = x[2]; M[o + 3] = w; o += 4; };
+    M.set(V.VP, 0); M.set(SVP, 16); M.set(this.iVP, 32); this.SVP = SVP; let o = 48; const w4 = (x, w = 0) => { M[o] = x[0]; M[o + 1] = x[1]; M[o + 2] = x[2]; M[o + 3] = w; o += 4; };
     w4(V.ojo); w4(sol, V.n); w4(solC, V.f); w4(p.cenit, this.islas ? 4.2 : 0); w4(p.medio, p.amb[0]); w4(p.horizonte); w4(p.rebote); w4(p.borde, p.bordeF[0]); w4(p.niebla, mezcla(p.nieblaD[0], 1, w)); w4(p.aguaS, mezcla(p.nieblaB[0], U ? U.niebla : 0, w)); w4(p.aguaP, p.caus[0]); w4([f[0], f[1], f[2] + 0.92], kz); w4(hz); w4([1 * haz, 0.80 * haz, 0.50 * haz], p.estrellas[0]); w4([W, H, 1 / W], 1 / H); w4([this.t, p.lamp[0], tx], ty); M.set(this.fxE || this.fx, o); o += 12; w4([AGUA, this.luzL, this.costaL], lado * 0.9); M.set(this.losas, o); o += 256;
     w4([w, K ? K.radio : 1e4, mezcla(3.4, 31, w)], mezcla(0.95, 0.012, w)); w4(U ? U.amb : [0, 0, 0], K ? K.borra : 0); FOCO.forEach((f) => w4(f, f[3])); [0, 1, 2].forEach((i) => w4(U ? U.focos[i] : [0, 0, 0]));
     const gl = this.gl; gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, M);
@@ -304,20 +314,45 @@ export class Escena {
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true); this.ata('tRuido', this.tRuido, null, gl.TEXTURE_3D); this.ata('tMat', this.tMat); this.ata('tCosta', this.tCosta);
     if (this.manchasSucias) this.pintaManchas(); this.ata('tLuz', this.tLuz.tex);
     // sombras del sol
-    this.ata('tSombra', null); this.ata('tSombraZ', null); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if (this.cuadro++ % (N.cada || 1) === 0) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.som.fb); gl.viewport(0, 0, this.som.n, this.som.n); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.useProgram(P.prof.p); for (const l of lotes) if (l.sombra && !(l.m.casa && K?.sinSombra)) l.dibuja(P.prof, l.veg ? N.veg : 1); gl.disable(gl.POLYGON_OFFSET_FILL); }
+    this.ata('tSombra', null); this.ata('tSombraZ', null); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); const T = this.turnos(lotes, N, K); if (T.sombra) this.sombras(lotes, N, K, T);
     this.ata('tSombra', this.som.tex, this.sampC); this.ata('tSombraZ', this.som.tex, this.sampZ);
     // 7. reflejo plano: la escena espejada respecto al nivel del mar
-    this.ata('tReflejo', null); gl.clearColor(0, 0, 0, 0); if (fx[6] > 0.5) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.dR.fb); gl.viewport(0, 0, this.dR.w, this.dR.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P['espejo' + C].p); for (const l of lotes) if (l.espejo) l.dibuja(P['espejo' + C]); } this.ata('tReflejo', this.dR.tex);
+    this.ata('tReflejo', null); gl.clearColor(0, 0, 0, 0); if (fx[6] > 0.5 && T.reflejo) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.dR.fb); gl.viewport(0, 0, this.dR.w, this.dR.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P['espejo' + C].p); for (const l of this.quieta.orden) if (l.espejo && this.seVe(l, true)) l.dibuja(P['espejo' + C]); } this.ata('tReflejo', this.dR.tex);
     // escena principal
-    this.ata('tCol', null); this.ata('tProf', null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.dP.fm || this.dP.fb); gl.viewport(0, 0, this.dP.w, this.dP.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P['solido' + C].p); for (const l of lotes) l.dibuja(P['solido' + C], l.veg ? N.veg : 1);
+    this.ata('tCol', null); this.ata('tProf', null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.dP.fm || this.dP.fb); gl.viewport(0, 0, this.dP.w, this.dP.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P['solido' + C].p); for (const l of this.quieta.orden) if (this.seVe(l)) l.dibuja(P['solido' + C], l.veg ? N.veg : 1);
     gl.useProgram(P['agua' + C].p); gl.bindVertexArray(this.mar.vao); gl.drawElements(gl.TRIANGLES, K && K.radio < 6 ? 1320 : this.mar.n, gl.UNSIGNED_SHORT, 0); gl.depthMask(false); gl.useProgram(P.cielo.p); gl.bindVertexArray(this.vacio); gl.drawArrays(gl.TRIANGLES, 0, 3); resuelve(gl, this.dP); gl.disable(gl.DEPTH_TEST);
     this.ata('tCol', this.dP.tex); this.ata('tProf', this.dP.prof);
     // 10. niebla volumétrica   11. resplandor
-    this.ata('tNie', null); if (fx[9] > 0.5) this.pant(P.niebla, this.dN.fb, this.dN.w, this.dN.h); this.ata('tNie', this.dN.tex); this.ata('tBri', null);
+    this.ata('tNie', null); if (fx[9] > 0.5 && T.niebla) this.pant(P.niebla, this.dN.fb, this.dN.w, this.dN.h); this.ata('tNie', this.dN.tex); this.ata('tBri', null);
     if (fx[10] > 0.5) { const B = this.dB, u = P.brillo.u.uP; gl.useProgram(P.brillo.p); B.forEach((d, i) => { const s = i ? B[i - 1] : this.dP; this.ata('tA', s.tex); gl.useProgram(P.brillo.p); gl.uniform4f(u, 1 / s.w, 1 / s.h, i ? 0 : 1, 1.15 / this.pal.exp[0]); this.pant(P.brillo, d.fb, d.w, d.h); }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = B.length - 1; i > 0; i--) { this.ata('tA', B[i].tex); gl.uniform4f(u, 1 / B[i].w, 1 / B[i].h, 2, 0.85); this.pant(P.brillo, B[i - 1].fb, B[i - 1].w, B[i - 1].h); } gl.disable(gl.BLEND); this.ata('tBri', B[0].tex); }
     // 9. contorno, 12. tono y salida
     const p = this.pal, U = P.final.u; gl.useProgram(P.final.p); gl.uniform4f(U.uAcab, p.exp[0], p.sat[0], p.contraste[0], Math.max(1, this.dP.h / 760)); gl.uniform3fv(U.uSomT, p.sombraT); gl.uniform3fv(U.uLuzT, p.luzT); gl.uniform4f(U.uDesen, this.desen > 0.3 ? this.desen * this.dP.h / 900 : 0, this.velo, K ? K.foco : 0, K && K.peso > 0.5 && N.ms ? 8.5 * this.dP.h / 900 : 0); gl.uniform3fv(U.uVelo, this.veloC); this.pant(P.final, null, this.canvas.width, this.canvas.height);
     if (this.cartas?.length) this.dibujaCartas(); this.ata('tCol', null); this.ata('tProf', null);
+  }
+  // Qué hay que rehacer en esta imagen. Con la cámara quieta y sin nada en marcha, las sombras y el reflejo se hacen en una y la niebla en la siguiente: no se nota y ahorra mucho.
+  // En cuanto algo cambia o se mueve la cámara, se rehace todo en cada imagen. En la casa del inicio, siempre
+  turnos(lotes, N, K) {
+    const q = this.cuadro++, Q = (this.quieta ||= { vp: null, svp: null, fx: null, losas: new Float32Array(256), L: [] }), lejos = (a, b, e) => { if (!a) return true; for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > e) return true; return false; };
+    const camara = lejos(Q.vp, this.VP, 1e-4), sol = lejos(Q.svp, this.SVP, 0); let algo = this.nuevo || !!K || this.anims.length > 0 || !Q.fx || this.fxE.some((v, i) => v !== Q.fx[i]), suelo = false;
+    for (let i = 0; i < 256; i++) if (Q.losas[i] !== this.losas[i]) { suelo = true; break; } if (suelo) Q.losas.set(this.losas);
+    if (Q.L.length !== lotes.length || lotes.some((l, i) => l !== Q.L[i])) { algo = true; Q.L = [...lotes]; const suelo = (l) => l.nombre?.startsWith('losa'); Q.orden = K ? lotes : [...lotes.filter((l) => !suelo(l)), ...lotes.filter(suelo)]; }   // el terreno, al final: así no se pinta el suelo que tapan los árboles y las casas
+    for (const l of lotes) if (l.verT !== l.ver || l.nT !== l.n) { if (l.verT !== undefined) { l.vivo = q + 40; if (l !== this.barcos) algo = true; } l.verT = l.ver; l.nT = l.n; }
+    if (camara) Q.vp = Array.from(this.VP); if (sol) Q.svp = Array.from(this.SVP); Q.fx = Float32Array.from(this.fxE); Q.suelo = suelo; const todo = algo || suelo || sol, par = q % 2 === 0, nuevo = this.nuevo; this.nuevo = false; if (nuevo) this.som.L = null;
+    return { sombra: nuevo || (N.cada ? q % N.cada === 0 : todo || par), reflejo: todo || camara || par, niebla: todo || camara || !par, entera: !!K || sol || suelo };
+  }
+  // Dos capas: lo que está quieto se guarda aparte y solo se rehace si cambia; encima va lo que se mece o se mueve
+  sombras(lotes, N, K, T) {
+    const gl = this.gl, P = this.P.prof, S = this.som, q = this.cuadro - 1, pinta = (d, L, limpia) => { gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, S.n, S.n); if (limpia) gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.useProgram(P.p); for (const l of L) l.dibuja(P, l.veg ? N.veg : 1); gl.disable(gl.POLYGON_OFFSET_FILL); };
+    const L = lotes.filter((l) => l.sombra && l.n && !(l.m.casa && K?.sinSombra)); if (T.entera) { S.L = null; return pinta(S, L, true); }
+    const quietos = L.filter((l) => !l.inquieto && !(l.vivo > q)), otros = L.filter((l) => l.inquieto || l.vivo > q), F = S.L;
+    if (!F || F.length !== quietos.length || quietos.some((l, i) => F[i][0] !== l || F[i][1] !== l.ver || F[i][2] !== l.n)) { pinta(S.fija, quietos, true); S.L = quietos.map((l) => [l, l.ver, l.n]); }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fija.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb); gl.blitFramebuffer(0, 0, S.n, S.n, 0, 0, S.n, S.n, gl.DEPTH_BUFFER_BIT, gl.NEAREST); pinta(S, otros, false);
+  }
+  // ¿Cae algo de este lote dentro de la imagen? Con «espejo», mira dónde está su reflejo
+  seVe(l, espejo) {
+    if (this.sala || this.quieta?.suelo || !l.n) return true; const [a, b] = l.caja, M = this.VP, z0 = espejo ? 2 * AGUA - b[2] : a[2], z1 = espejo ? 2 * AGUA - a[2] : b[2], F = [0, 0, 0, 0, 0];
+    for (let i = 0; i < 8; i++) { const x = i & 1 ? b[0] : a[0], y = i & 2 ? b[1] : a[1], z = i & 4 ? z1 : z0, X = M[0] * x + M[4] * y + M[8] * z + M[12], Y = M[1] * x + M[5] * y + M[9] * z + M[13], W = M[3] * x + M[7] * y + M[11] * z + M[15]; if (X < -W) F[0]++; if (X > W) F[1]++; if (Y < -W) F[2]++; if (Y > W) F[3]++; if (W < 0) F[4]++; }
+    return !F.includes(8);
   }
   pintaManchas() {
     const gl = this.gl, d = this.tLuz, P = this.P.mancha; this.manchasSucias = false; this.ata('tLuz', null); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.p); gl.uniform1f(P.u.uL, this.luzL);
@@ -346,15 +381,22 @@ export class Escena {
   }
   // Ajusta sola la resolución para que vaya fluido. Si no basta, devuelve el nivel de calidad al que conviene pasar.
   // base: lo que tarda la pantalla en pedir cada imagen sin dibujar nada (16,7 ms a 60 por segundo; 33 con ahorro de batería)
+  // Lo que tarda de verdad esta gráfica en dibujar una imagen, en milisegundos. Se espera a que acabe, leyendo un punto
+  tarda(n = 4) {
+    const gl = this.gl, p = new Uint8Array(4), L = [], una = () => { const t = performance.now(); this.nuevo = true; this.dibuja(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return performance.now() - t; };
+    una(); for (let i = 0; i < n; i++) { L.push(una()); if (L[i] > 150) break; } return Math.min(...L);
+  }
   reposa(ms = 700) { this.med = this.frames = this.lapso = 0; this.calma = ms; }
   regula(ms) {
     if ((this.calma = (this.calma || 0) - ms) > 0) return; this.med = this.med ? this.med * 0.9 + ms * 0.1 : ms; this.frames++; this.lapso += ms; if (this.frames < 40 && !(this.frames > 4 && this.lapso > 2000)) return;
+    if (this.base && this.med < this.base * 0.9) this.base = Math.max(6, this.med);   // la medida del arranque pudo salir alta, con todo cargándose
     const m = this.med, s = this.escala, L = Object.keys(NIVELES), i = L.indexOf(this.nivel), base = this.base || 16.7, lento = Math.max(24, base * 1.35), agil = Math.max(18, base * 1.1), otra = () => { this.frames = this.lapso = 0; }, pon = (e) => { this.escala = e; this.ajusta(true); this.reposa(250); };
+    const B = this.bajada; if (B && B.a === this.nivel) { this.bajada = null; if (m > B.m * 0.9 && m <= 55) { this.rendido = true; return B.de; } }   // tampoco sirvió bajar de nivel: el freno no es la imagen, así que se deja como estaba
     if (m > 55 && i < 2) return 'baja'; if (m > 110 && i === 2) return 'minima';
     if (i === 3 && (m < 320 || s < 1)) return otra();   // en el nivel mínimo la imagen ya va justa: no se reduce más salvo que sea imposible
-    if (m > lento && !this.tieso) {
+    if (m > lento && !this.tieso && !this.rendido) {
       if (s > 0.56) { this.desde = this.desde || { m, s }; this.tope = s; return pon(Math.max(0.55, s * Math.max(0.6, Math.min(0.9, Math.sqrt(base * 1.1 / m))))); }
-      const d = this.desde; this.desde = null; if (d && m > d.m * 0.88) { this.tieso = true; return pon(d.s); }   // dibujar menos no lo acelera: el freno no es la gráfica
+      const d = this.desde; this.desde = null; if (d && m > d.m * 0.88) { if (i < 2) { this.bajada = { de: this.nivel, a: L[i + 1], m }; return L[i + 1]; } this.tieso = true; return pon(d.s); }   // con menos puntos no va mejor: pesan las piezas y las sombras, y eso lo alivia el nivel siguiente
       if (m > lento * 1.25 && i < 2) return L[i + 1]; if (m > 60 && i === 2) return 'minima';
     } else if (m < lento) this.desde = null;
     if (m < agil && s < 1) { if (this.frames < 200) return; if (s + 0.08 < (this.tope || 1.1)) return pon(Math.min(1, s + 0.08)); } otra();

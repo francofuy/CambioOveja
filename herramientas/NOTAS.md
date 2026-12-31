@@ -18,6 +18,8 @@ Juego de mesa en 3D para el navegador. JavaScript en módulos, WebGL 2 y CSS, si
 
 **Escena**: `js/gl.js`, `js/sombreadores.js` (los 12 efectos, cada uno con su interruptor `FX(i)`), `js/escena.js` (tablero y fotograma), `js/islas.js` (las islas de fichas), `js/cauces.js` (ríos y losas especiales), `js/anadidos*.js` (piezas de cada ampliación), `js/casa.js` (la casa del inicio y su personaje).
 
+**Rendimiento** (en `js/escena.js`): `sombras` guarda en una textura las sombras de lo que está quieto y encima dibuja lo que se mece o se mueve. `turnos` decide qué se rehace: con la cámara quieta, sombras y reflejo en una imagen y niebla en la siguiente; si algo cambia, todo en cada una. Para que funcione, quien toque los datos de un `Lote` a mano debe poner `sucio = true` (sube su versión). `seVe` descarta lo que queda fuera de la imagen. En «Automática», `prueba1` (principal.js) le toma el tiempo a la gráfica al arrancar y `regula` ajusta sobre la marcha; `guiones/regula.mjs` lo prueba con aparatos simulados.
+
 **Pantalla**: `js/principal.js` (arranque, menú, partida nueva, galería, lector de la guía, ajustes y viaje de la cámara), `js/mesa.js` (la partida), `js/mesa-*.js` (lo que añade cada ampliación), `js/util.js`, `js/sonido.js`, `js/cartas.js`, `js/paletas.js` (`NOMBRE` y las cinco paletas).
 
 ## Cómo se engancha una ampliación

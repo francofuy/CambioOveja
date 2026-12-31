@@ -42,13 +42,14 @@ class App {
     } catch (e) {
       console.error(e); barra.hidden = true; const sin = String(e.message).includes('sin-webgl2'); texto.textContent = sin ? 'Este navegador no puede mostrar la isla: necesita WebGL 2. Prueba con una versión reciente de Chrome, Edge, Firefox o Safari, con la aceleración gráfica activada.' : `No se ha podido cargar la isla. ${e.message}`; $('#carga').append(h('button.ancho', { text: 'Reintentar', on: { click: () => location.reload() } })); return;
     }
-    mide = false; this.ritmo = D.length > 7 ? Math.max(6, D.sort((a, b) => a - b)[Math.floor(D.length * 0.25)]) : 16.7; this.E.base = this.ritmo;
+    mide = false; this.ritmo = D.length > 7 ? Math.max(6, D.sort((a, b) => a - b)[Math.floor(D.length * 0.25)]) : 16.7; if (this.ritmo > 20 && !document.hidden && !this.prueba) { const R = []; let u = 0; for (let k = 0; k < 14; k++) { const t = await Promise.race([new Promise(requestAnimationFrame), new Promise((ok) => setTimeout(ok, 250, 0))]); if (!t) break; if (u) R.push(t - u); u = t; } if (R.length > 6) this.ritmo = Math.min(this.ritmo, Math.max(6, R.sort((a, b) => a - b)[R.length >> 1])); }   // cargando salen valores altos: se repite en calma
+    this.E.base = this.ritmo;
     this.mesa = new Mesa(this); this.controles();
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.sinImagen = true; this.perdida?.close(); this.perdida = this.hoja({ titulo: 'Recuperando la imagen', fija: true }, h('p', { text: 'El dispositivo ha soltado la tarjeta gráfica. La isla vuelve en unos segundos y la partida está guardada.' }), h('footer', {}, h('button.gordo.puede', { text: 'Volver a cargar', on: { click: () => location.reload() } }))); });
     this.canvas.addEventListener('webglcontextrestored', () => this.rehace().catch((e) => console.error(e)));
     new ResizeObserver(() => this.mide()).observe(document.body); requestAnimationFrame(this.bucle);
-    if (antes?.donde === 'mesa' && this.previa) { this.fuera(); $('#menu').hidden = true; this.donde = 'mesa'; this.mesa.sigue(this.previa); return; }
-    this.fuera(); this.menu(); const sala = limpiaCodigo(new URLSearchParams(location.search).get('sala')); if (sala.length === 4) this.unirse(sala);   // se llega con el QR
+    if (antes?.donde === 'mesa' && this.previa) { $('#menu').hidden = true; this.donde = 'mesa'; this.mesa.sigue(this.previa); await this.prueba1(); this.fuera(); return; }
+    this.menu(); await this.prueba1(); this.fuera(); const sala = limpiaCodigo(new URLSearchParams(location.search).get('sala')); if (sala.length === 4) this.unirse(sala);   // se llega con el QR
   }
   // Crea la escena: al arrancar y cuando el dispositivo suelta la tarjeta gráfica y la devuelve
   async escena(avisa) {
@@ -64,6 +65,11 @@ class App {
   tantea() {
     if (!this.prueba) { const g = this.E.gl, x = g.getExtension('WEBGL_debug_renderer_info'), q = `${g.getParameter(g.RENDERER)} ${x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''}`; this.sinGrafica = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(q); if (this.sinGrafica) return 'minima'; }   // el navegador dibuja sin tarjeta gráfica
     const m = navigator.deviceMemory || 8, n = navigator.hardwareConcurrency || 4, dedo = matchMedia('(pointer: coarse)').matches; return m <= 3 || n <= 3 ? 'baja' : dedo || n <= 6 ? 'media' : 'alta';
+  }
+  // El procesador y la memoria no dicen cómo es la gráfica: se le toma el tiempo antes de enseñar nada y, si no llega, se empieza un nivel por debajo
+  async prueba1() {
+    if (this.prueba || this.aj.calidad !== 'auto' || this.sinGrafica || document.hidden) return; const cabe = Math.max(24, (this.ritmo || 16.7) * 1.35);
+    for (let i = 0; i < 2 && ['alta', 'media'].includes(this.E.nivel); i++) { const t = this.E.tarda(); if (t <= cabe) break; await this.calidad(this.E.nivel === 'alta' && t < cabe * 2 ? 'media' : 'baja'); } this.E.reposa(1500);
   }
   // Isla de muestra para el menú: una partida a medias entre rivales automáticos
   demo() { const J = Object.keys(EQUIPOS).map((c) => ({ nombre: c, color: c, bot: true, fino: 1 })), P = new Partida({ jugadores: J, semilla: 11 }); let n = 230; while (n-- > 0 && P.J.fase !== 'fin') P.hacer(decidir(P, P.J.fase === 'descartar' ? +Object.keys(P.J.descartes)[0] : P.J.turno)); this.E.tablero(P.J, !this.prueba); }
