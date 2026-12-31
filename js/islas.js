@@ -5,7 +5,7 @@ import { HEX, CRUCE, BORDE, MAPA } from './mapas.js';
 import { EQUIPOS } from './paletas.js';
 
 export const AGUA = -0.03, SUELO = 0.085, LIBRE = 63;          // nivel del mar, altura del tablero, loseta "ninguna"
-export const TAM = { camino: 1.24, poblado: 1.72, ciudad: 1.5, ladron: 1.75, barco: 1.42, corsario: 1.75, alista: 2.15, guardia2: 2.15, guardia3: 2.15, muralla: 1.5, puente: 1.24, mastin: 1.85, carro: 1.3, lobo: 2.0, mula: 1.5, nave: 1.42, atarazana: 1.5, familia: 1.9, tripulacion: 1.9, atun: 1.42, ambar: 1.42 };   // tamaño de cada ficha sobre el tablero, sin contar la escala del mapa
+export const TAM = { camino: 1.24, poblado: 1.72, ciudad: 1.5, ladron: 3, barco: 1.42, corsario: 1.75, alista: 2.15, guardia2: 2.15, guardia3: 2.15, muralla: 1.5, puente: 1.24, mastin: 1.85, carro: 1.3, lobo: 2.0, mula: 1.5, nave: 1.42, atarazana: 1.5, familia: 1.9, tripulacion: 1.9, atun: 1.42, ambar: 1.42 };   // tamaño de cada ficha sobre el tablero, sin contar la escala del mapa
 export const mezcla = (a, b, k) => a + (b - a) * k, suave = (k) => k * k * (3 - 2 * k);
 export const giroCasa = (v) => ((v * 37) % 11 - 5) * 0.045;
 export const copia = (x, y, z, s = 1, giro = 0, losa = LIBRE, modo = 0, sem = 0, c = [0, 0, 0], a = 0) => [x, y, z, s, giro, losa, modo, sem, c[0], c[1], c[2], a];
@@ -207,7 +207,6 @@ export const ISLAS = {
   // ---------- lo que se puede tocar ----------
   zona3(k) { const M = this.islas?.find((x) => x?.tipo === 'mia'); if (!M) return null; const Z = ZONA[this.hueco(k)], b = k === 'carta' || k === 'dados' || k === 'mazos', s = b ? this.balS : M.s, x = b ? this.bal[0] : M.x + this.aparte(k) * M.s, y = b ? this.bal[1] : M.y; return [x + Z[0] * s, x + Z[1] * s, y + Z[2] * s, y + Z[3] * s, Z[4] * s]; },
   pilaEn(px, py, margen = 0) {   // el montón, el mazo o los dados que hay bajo el puntero
-    if (this.puno && this.dado.some((_, i) => { const [x, y, z, s] = this.sitioGrande(i), a = this.proyecta(x, y, z), b = this.proyecta(x + s, y, z); return Math.hypot(px - a[0], py - a[1]) < Math.abs(b[0] - a[0]) * 1.1 + margen; })) return 'dados';
     for (const k of [...(this.mazosN ? ['mazos'] : this.J?.rumbo ? [] : ['carta']), 'dados', ...['poblado', 'camino', 'ciudad', 'atarazana', 'barco', 'nave', 'alista', 'muralla', 'puente', ...(this.tropa ? [] : ['familia', 'tripulacion'])].filter((t) => this.tipos.includes(t))]) { const z = this.zona3(k); if (!z) return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const x of [z[0], z[1]]) for (const y of [z[2], z[3]]) for (const h of [0, z[4]]) { const q = this.proyecta(x, y, h); a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); } if (px >= a - margen && px <= b + margen && py >= c - margen && py <= d + margen) return k; } return null;
   },
   ladronEn(px, py, margen = 0) { const p = this.lad, a = this.proyecta(p.x, p.y, p.z), b = this.proyecta(p.x, p.y, p.z + 0.4); return Math.hypot(px - (a[0] + b[0]) / 2, py - (a[1] + b[1]) / 2) < Math.max(16, a[1] - b[1]) * 0.8 + margen; },

@@ -143,7 +143,7 @@ export const MESA_RUMBO = {
     async bota(M, s, x) { await M.posa({ ...s, t: 'nave' }, x, s.ini ? ['Tu primer barco espera junto a la atarazana, con una familia a bordo.', 'bota su primer barco, con una familia a bordo.'] : null); },
     async embarca(M, s, x) { await M.posa({ ...s, t: s.k }, x); },
     async cardumen(M, s, x) {
-      if (!x.pr) await M.E.tira([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); const t = M.dice(s.j, `Tiras el dado del mar y sale un ${s.d}`, `tira el dado del mar y saca un ${s.d}`) + (s.h >= 0 ? ': entra un banco de atunes' : { tapado: ', de un caladero sin descubrir', lleno: ', de un caladero que ya tiene un banco', corsario: ', del caladero en el que está el corsario' }[s.por]);
+      if (!x.pr) await M.rueda([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); const t = M.dice(s.j, `Tiras el dado del mar y sale un ${s.d}`, `tira el dado del mar y saca un ${s.d}`) + (s.h >= 0 ? ': entra un banco de atunes' : { tapado: ', de un caladero sin descubrir', lleno: ', de un caladero que ya tiene un banco', corsario: ', del caladero en el que está el corsario' }[s.por]);
       if (s.h >= 0) { M.E.ponAnadidos(!x.pr); M.toca('pez'); M.E.brilla([s.h]); } M.anota(t + '.', s.j); M.avisa(t, { j: s.j }); await x.pausa(s.h >= 0 ? 950 : 800);
     },
     async boga(M, s, x) { M.toca('boga'); const g = M.E.surca(s.j, s.n, s.de, s.via, () => {}); M.E.piezas(M.J, !x.pr); const t = M.sitio('borde', s.e); M.anota(M.dice(s.j, `Llevas un barco ${t === 'En mar abierto' ? 'mar adentro' : t.charAt(0).toLowerCase() + t.slice(1)}.`, `lleva un barco ${t === 'En mar abierto' ? 'mar adentro' : t.charAt(0).toLowerCase() + t.slice(1)}.`), s.j); if (!x.pr) await x.espera(g * 900 + 60); },
@@ -161,7 +161,7 @@ export const MESA_RUMBO = {
     // Quién avanza otro paso: a solas no hace falta dado; si no, cada cual tira uno y le suma sus tripulaciones
     async capitan(M, s, x) {
       const saca = (q) => `un ${q.d}, más ${q.k > 1 ? `${q.k} tripulaciones` : '1 tripulación'}: ${q.d + q.k}`, yo = s.j === M.yo, F = s.tiros.at(-1), max = F && Math.max(...F.map((q) => q.d + q.k));
-      for (const Q of s.tiros) for (const q of Q) { if (!x.pr) await M.E.tira([q.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); const t = M.dice(q.j, `Sacas ${saca(q)}`, `saca ${saca(q)}`); M.anota(t + '.', q.j); M.avisa(t, { j: q.j, nota: 'Quien más sume avanza otro paso.' }); await x.pausa(750); }
+      for (const Q of s.tiros) for (const q of Q) { if (!x.pr) await M.rueda([q.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); const t = M.dice(q.j, `Sacas ${saca(q)}`, `saca ${saca(q)}`); M.anota(t + '.', q.j); M.avisa(t, { j: q.j, nota: 'Quien más sume avanza otro paso.' }); await x.pausa(750); }
       const t = M.dice(s.j, 'Avanzas otro paso', 'avanza otro paso'), por = !F ? 'Nadie más ha ido a la cala.' : F.filter((q) => q.d + q.k === max).length > 1 ? 'En un empate cuenta quién ha puesto más gente.' : '', deja = `Una de ${yo ? 'tus' : 'sus'} tripulaciones vuelve a la reserva.`;
       M.toca('premio'); M.E.piezas(M.J, !x.pr); M.anota(`${t}. ${deja}`, s.j); M.avisa(t, { j: s.j, nota: `${por} ${deja}`.trim() }); M.pinta(); await x.pausa(1200);
     },
@@ -176,7 +176,7 @@ export const MESA_RUMBO = {
     async corsario(M, s, x) { M.E.piezas(M.J, !x.pr); M.toca('ladron'); const t = M.dice(s.j, 'Colocas a tu corsario', 'coloca a su corsario'); M.anota(`${t}: ${M.terreno(s.h)}.`, s.j); M.avisa(t, { j: s.j, nota: s.j === M.yo ? '' : 'Pasar a su lado te cuesta 1 real.' }); await x.pausa(950); },
     async espantada(M, s, x) { M.E.ponAnadidos(!x.pr); M.toca('pez'); M.anota('El corsario espanta a los atunes.'); await x.pausa(450); },
     async reta(M, s, x) {
-      const de = s.a === undefined || s.a < 0 ? 'al corsario' : `al corsario de ${suya(M, s.a)}`; M.toca('canon'); if (!x.pr) await M.E.tira([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); M.E.piezas(M.J, !x.pr); M.toca(s.ok ? 'premio' : 'no');
+      const de = s.a === undefined || s.a < 0 ? 'al corsario' : `al corsario de ${suya(M, s.a)}`; M.toca('canon'); if (!x.pr) await M.rueda([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); M.E.piezas(M.J, !x.pr); M.toca(s.ok ? 'premio' : 'no');
       const t = s.ok ? M.dice(s.j, `Sale un ${s.d}: echas ${de}`, `saca un ${s.d} y echa ${de}`) : M.dice(s.j, `Sale un ${s.d}: el corsario no se mueve`, `saca un ${s.d}: el corsario no se mueve`); M.anota(t + '.', s.j); M.avisa(t, { j: s.j }); M.pinta(); await x.pausa(1100);
     },
   },

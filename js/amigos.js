@@ -51,11 +51,11 @@ export const AMIGOS = {
   dejaSala() { this.mesa.deja(); this.donde = 'menu'; if (this.salon) this.cierraSala(); this.cierraMando(); this.menu(); },
 
   // ---------- el móvil de cada cual ----------
-  cierraMando() { if (!this.mando) return; const m = this.mando; this.mando = null; m.cierra(); this.duerme(); this.corta(false); },
+  cierraMando() { if (!this.mando) return; const m = this.mando; this.mando = null; m.cierra(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); this.duerme(); this.corta(false); },
   corta(si) { $('.corte')?.remove(); if (si) document.body.append(h('p.corte', { role: 'status', text: 'Se ha cortado la conexión. Volviendo a entrar…' })); },
   unirse(codigo) {
     if (encerrada()) return this.amigos(); const a = this.aj, nom = h('input', { id: 'nombre', type: 'text', maxlength: 14, autocomplete: 'off', placeholder: 'Tu nombre', value: a.nombre }), colores = h('div.colores', {}, Object.entries(EQUIPOS).map(([k, e]) => h('label', {}, h('input', { type: 'radio', name: 'color', value: k, prop: { checked: k === a.color }, on: { change: () => { a.color = k; this.son.toca('clic'); this.enMesa(this.sillas()); } } }), h('span', {}, icono('ciudad_' + k), e.n))));
-    const pasa = () => { a.nombre = nom.value.trim().slice(0, 14); if (!a.nombre) { nom.focus(); return; } this.salva(); this.entraSala(codigo); }; nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') pasa(); });
+    const pasa = () => { a.nombre = nom.value.trim().slice(0, 14); if (!a.nombre) { nom.focus(); return; } this.salva(); if (matchMedia('(pointer: coarse)').matches) this.mesa.tumba(); this.entraSala(codigo); }; nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') pasa(); });
     this.tabla('Sala ' + codigo, null, h('div.cuerpo', {}, h('div.campo', {}, h('label', { for: 'nombre', text: 'Nombre' }), nom), h('fieldset.opciones', {}, h('legend', { text: 'Tu color' }), colores)), h('footer', {}, h('button.gordo.puede', { text: 'Entrar', on: { click: pasa } })));
   },
   async entraSala(codigo) {
@@ -71,6 +71,6 @@ export const AMIGOS = {
   },
   async llegaPartida(m) {
     const M = this.mesa, C = this.mando.cable; if (M.red === C) return; if (this.donde === 'viaje' || this.llegando) return; this.llegando = true; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); try { await this.E.paquetes(m.J.con || []); } catch (e) { console.warn(e.message); return this.fueraSala('No se ha podido entrar', 'No se han podido descargar las piezas de esta partida. Comprueba la conexión y vuelve a probar.'); } finally { this.llegando = false; }
-    if (!this.mando || this.mando.cable !== C) return; const e = C.cola.shift(); this.corta(false); if (!e?.J) return this.mando.di({ t: 'estado' }); const nueva = e.J.fase === 'inicio' && !e.J.paso; if (this.donde === 'mesa') M.deja(); if (nueva && this.donde === 'menu') this.viaja(() => M.enRed(e.J, C, true)); else this.aMesa(() => M.enRed(e.J, C));
+    if (!this.mando || this.mando.cable !== C) return; const e = C.cola.shift(); this.corta(false); if (!e?.J) return this.mando.di({ t: 'estado' }); if (this.donde === 'mesa') M.deja(); this.aMesa(() => M.enRed(e.J, C));
   },
 };

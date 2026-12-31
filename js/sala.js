@@ -45,6 +45,8 @@ export class Sala {
     if (m.t === 'oferta') return this.pregona(m, s.j);
     if (m.t === 'dice') { const T = this.tratos.get(m.id); if (T?.L.includes(s.j)) T.dice(s.j, !!m.ok); return; }
     if (m.t === 'retira') return this.retira(m.id, s.j);
+    // Lo que se ve en la pantalla sin ser una jugada: el sitio que alguien está eligiendo, cómo lanza los dados y qué vista se quiere
+    const num = (x, a, b) => Math.max(a, Math.min(b, +x || 0)); if (m.t === 'mira') return this.cable.mirada?.(s.j, m.o); if (m.t === 'lanzo') return this.cable.tiro?.(s.j, num(m.f, 0, 1), num(m.lado, -1, 1)); if (m.t === 'vista') return this.cable.vista?.();
   }
   sale(c) { const s = this.silla(c); if (!s) return; s.con = null; if (!this.P) this.sillas = this.sillas.filter((x) => x !== s); for (const T of this.tratos.values()) if (T.L.includes(s.j)) T.dice(s.j, false); this.cambia(); }
   cambia() { this.sillas.forEach((s) => this.a(s, { t: 'sala', yo: this.sillas.indexOf(s), enJuego: !!this.P, sillas: this.sillas.map((x) => ({ nombre: x.nombre, color: x.color, aqui: !!x.con })) })); this.avisa(this); }
@@ -76,7 +78,7 @@ export class Sala {
 
 // El móvil: manda lo que juega y aplica lo que llega. Si se corta, vuelve a entrar solo
 export class Mando {
-  constructor(oyes) { this.oyes = oyes; this.cable = new Cable({ manda: (a) => this.di({ t: 'haz', a }), pide: () => this.di({ t: 'estado' }), oferta: (o) => this.di({ t: 'oferta', ...o }), retira: (id) => { this.cable.ofertas.delete(id); this.di({ t: 'retira', id }); }, contesta: (id, ok) => this.di({ t: 'dice', id, ok }) }); }
+  constructor(oyes) { this.oyes = oyes; this.cable = new Cable({ manda: (a) => this.di({ t: 'haz', a }), pide: () => this.di({ t: 'estado' }), oferta: (o) => this.di({ t: 'oferta', ...o }), retira: (id) => { this.cable.ofertas.delete(id); this.di({ t: 'retira', id }); }, contesta: (id, ok) => this.di({ t: 'dice', id, ok }), mira: (o) => this.di({ t: 'mira', o }), lanzo: (f, lado) => this.di({ t: 'lanzo', f, lado }), vista: () => this.di({ t: 'vista' }) }); }
   di(m) { this.red?.manda(m); }
   async entra(codigo, yo) { this.codigo = codigo; this.quien = yo; this.fuera = false; this.red = await entra(codigo, { mensaje: (m) => this.oye(m), sale: () => this.cae() }); this.di({ t: 'hola', ficha: ficha(), ...yo }); guarda('asiento', { codigo, cuando: Date.now() }); return this; }
   async cae() { this.red = null; if (this.fuera) return; this.oyes.corte?.(true); for (let i = 0; !this.fuera; i++) { try { await this.entra(this.codigo, this.quien); this.oyes.corte?.(false); return; } catch { await new Promise((r) => setTimeout(r, Math.min(8000, 1500 + i * 1000))); } } }

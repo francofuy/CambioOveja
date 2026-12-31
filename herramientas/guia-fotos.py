@@ -48,7 +48,7 @@ for f in sorted(os.listdir(R+'cartas')):
     a=Image.open(R+'cartas/'+f).convert('RGBA').resize((420,588),Image.LANCZOS); p=np.asarray(a.convert('RGB'))[20:-20,3:12].reshape(-1,3).mean(0).astype(int); b=Image.new('RGB',a.size,tuple(int(x) for x in p)); b.paste(a,(0,0),a); b.save(D+'c_'+f[:-5]+'.jpg',quality=86)
 if hay('portada.png'):
   t=Image.open(S+'portada.png').convert('RGB'); l=Image.open(R+'iconos/logo.webp').convert('RGBA'); w=int(t.width*.80); l=l.resize((w,int(w*l.height/l.width)),Image.LANCZOS); t.paste(l,((t.width-w)//2,int(t.height*.045)),l); t.save(D+'tapa.jpg',quality=88)
-for n,k in (('pantalla',780),('trato',760),('puno',760),('tele',2000)):
+for n,k in (('pantalla',780),('trato',760),('puno',1100),('mando',1100),('tele',2000)):
     if not hay(n+'.png'): continue
     a=Image.open(S+n+'.png').convert('RGB'); a=a.resize((k,round(a.height*k/a.width)),Image.LANCZOS); a.save(D+n+'.jpg',quality=88)
     if n=='tele': json.dump({'w':a.width,'h':a.height},open(D+n+'.json','w'))

@@ -237,11 +237,60 @@ def ciudad_l(c):
     n=6; v=[]
     for i in range(n+1): x=-.085+.018*i; w=.012*math.sin(i*1.3)*i/n; v+=[(x,w,.488),(x,w,.438+.0035*i)]
     b.add(v,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n)],'v'+c); return b.mesh('ciudad')
-def ladron_l():
-    b=B(); b.cyl((0,0,0),.058,.053,.018,'oxido',16); torno(b,[(.050,.018),(.047,.05),(.036,.10),(.028,.135),(.034,.150),(.035,.168),(.026,.192),(.010,.215),(.001,.222)],(0,0,0),'negro',14); b.blob((.0,-.024,.166),.0195,'num',amp=0,sub=1)
-    for s_ in(-1,1): b.blob((s_*.0085,-.041,.169),.0050,'ventana',amp=0,sub=1)
-    cil(b,(.032,-.012,.125),(.062,-.034,.112),.010,.007,'negro',6); farol_(b,(.066,-.040,.080),.17); b.blob((-.045,.012,.055),.030,'cuerda',(1,1,1.05),amp=.25,sub=1); b.cyl((-.045,.012,.080),.009,.014,.014,'cuerda',7)
-    return b.mesh('ladron')
+nm('capa',(.13,.030,.30),(.235,.065,.47),10,bump=.45,bscale=46,rough=(.55,.9),emit=(.30,.06,.80),es=.045); nm('capa2',(.36,.13,.62),(.52,.23,.80),10,bump=.45,bscale=46,rough=(.55,.9),emit=(.45,.16,1.),es=.24); nm('panuelo',(.86,.50,.05),(.98,.68,.12),14,bump=.5,bscale=50,rough=(.55,.9)); nm('cara',(.86,.60,.42),(.95,.74,.55),7,bump=.15,rough=(.4,.65),sss=.2,emit=(1.,.50,.24),es=.05); nm('blanco',(.93,.90,.82),(1,.98,.93),6,bump=.05,rough=(.2,.4),ao=False,emit=(1.,.80,.36),es=.62)
+def ladron_l():   # bandido encapuchado: cabeza grande vuelta hacia arriba, para que la cara se vea desde la cámara alta de la mesa
+    b=B(); torno(b,[(.001,0),(.088,0),(.092,.006),(.088,.015),(.080,.018)],(0,0,0),'oro',28); torno(b,[(.082,.017),(.001,.020)],(0,0,0),'oscura',28)
+    for s_ in(-1,1): elip_(b,(s_*.026,-.052,.028),(.018,.028,.014),'oscura',0,2)
+    n=28   # capa con pliegues
+    def pliegue(P,m,k=7,a_=.07):
+        v=[]
+        for r,z,q in P:
+            for i in range(n): t=2*math.pi*i/n; R_=r*(1+a_*q*math.cos(k*t+.6)); v.append((R_*math.cos(t),R_*math.sin(t)*.94,z))
+        b.add(v,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(P)-1) for i in range(n)],m)
+    pliegue([(.060,.030,1),(.074,.024,1),(.076,.036,1),(.066,.075,.8),(.055,.115,.5),(.044,.150,.2)],'capa'); pliegue([(.0745,.0225,1),(.0785,.026,1),(.0778,.034,1),(.0745,.0375,1)],'oro')
+    pliegue([(.050,.116,.8),(.066,.112,.8),(.066,.120,.8),(.057,.142,.4),(.040,.164,0)],'capa2',6,.09)
+    torno(b,[(.034,.150),(.050,.152),(.055,.162),(.050,.173),(.034,.176)],(0,-.003,0),'panuelo',20); elip_(b,(.030,-.050,.156),(.013,.011,.013),'panuelo',0,1); cil_(b,(.032,-.052,.152),(.040,-.068,.118),.010,.019,'panuelo',6); cil_(b,(.030,-.052,.152),(.020,-.069,.122),.009,.016,'panuelo',6)
+    C=Vector((0,-.004,.222)); E0=math.radians(24)
+    def en(az,el,r):   # punto de la cabeza: giro y altura respecto a la mirada
+        x,y,z=math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el); return C+Vector((x,y*math.cos(E0)+z*math.sin(E0),z*math.cos(E0)-y*math.sin(E0)))*r
+    def sobre(P,Q,m,sub=2):   # elipsoide apoyado en la cabeza: P=(az,el,r) y radios (ancho, hondo, alto)
+        c=en(*P); f=(c-C).normalized(); u=Vector((0,0,1)).cross(f).normalized(); w=f.cross(u); k0=len(b.v); elip_(b,(0,0,0),(1,1,1),m,0,sub); b.v[k0:]=[tuple(c+u*x*Q[0]+f*y*Q[1]+w*z*Q[2]) for x,y,z in b.v[k0:]]
+    elip_(b,tuple(C),(.055,.052,.052),'cara',0,3)
+    # capucha: casquete que deja la cara al aire, con ribete y punta caída hacia atrás
+    m_=24; an=[.98,1.0,1.18,1.45,1.8,2.2,2.6,3.0]; v=[]
+    for k,q in enumerate(an):
+        for i in range(m_):
+            t=2*math.pi*i/m_; r=.0665 if k else .056; z_=math.cos(q); s=math.sin(q); el=math.asin(max(-1,min(1,s*math.sin(t)))); az=math.atan2(s*math.cos(t),z_); p=en(az,el,r); h=(k/7)**2; v.append((p.x*(1-.10*h),p.y+.020*h,p.z+.012*h))
+    b.add(v,[(j*m_+(i+1)%m_,j*m_+i,(j+1)*m_+i,(j+1)*m_+(i+1)%m_) for j in range(len(an)-1) for i in range(m_)]+[tuple(range((len(an)-1)*m_,len(an)*m_))],'capa')
+    tubo_(b,[tuple(en(math.atan2(math.sin(1.0)*math.cos(t),math.cos(1.0)),math.asin(math.sin(1.0)*math.sin(t)),.0655)) for t in[2*math.pi*i/26 for i in range(26)]],.0062,'capa2',7,True)
+    v=[]; Q=[Vector(q) for q in((0,.030,.236),(0,.062,.296),(0,.120,.280),(.012,.118,.212))]; m2=18; k2=12   # punta de la capucha: curva que cae hacia atrás
+    for i in range(k2+1):
+        t=i/k2; p=Q[0]*(1-t)**3+Q[1]*3*t*(1-t)**2+Q[2]*3*t*t*(1-t)+Q[3]*t**3; d=((Q[1]-Q[0])*(1-t)**2+(Q[2]-Q[1])*2*t*(1-t)+(Q[3]-Q[2])*t*t).normalized(); u=Vector((1,0,0)); w=d.cross(u).normalized(); r=.048*(1-t)**.85+.0035; v+=[tuple(p+(u*math.cos(2*math.pi*q/m2)+w*math.sin(2*math.pi*q/m2))*r) for q in range(m2)]
+    b.add(v,[(i*m2+q,i*m2+(q+1)%m2,(i+1)*m2+(q+1)%m2,(i+1)*m2+q) for i in range(k2) for q in range(m2)]+[tuple(range(k2*m2,(k2+1)*m2))],'capa')
+    # antifaz: banda ceñida a la cabeza que se estrecha hacia las sienes; ojos sesgados, nariz y media sonrisa
+    v=[]; NA,NE=22,6
+    for r in(.0560,.0585):
+        for i in range(NA+1):
+            a=-1.12+2.24*i/NA; h=.255*(1-.35*(abs(a)/1.12)**2)-.085*math.exp(-(a/.13)**2); m0=.17+.10*(abs(a)/1.12)
+            for e in range(NE+1): q=2*e/NE-1; v.append(tuple(en(a,m0+h*q-(.035*math.exp(-(a/.15)**2)*(q<0)),r-(.0022 if r>.057 and abs(q)==1 else 0))))
+    f=[]; T=(NA+1)*(NE+1); W=NE+1
+    for i in range(NA):
+        for e in range(NE): f.append((T+i*W+e,T+(i+1)*W+e,T+(i+1)*W+e+1,T+i*W+e+1))
+        f+=[(i*W,(i+1)*W,T+(i+1)*W,T+i*W),(i*W+NE,T+i*W+NE,T+(i+1)*W+NE,(i+1)*W+NE)]
+    b.add(v,f,'negro')
+    for s_ in(-1,1):
+        O=[(.21,.05),(.33,.03),(.48,.07),(.62,.20),(.66,.30),(.50,.285),(.34,.215),(.22,.13)]; c=(.42,.16); k=len(O)
+        v=[tuple(en(s_*x,y,.0582)) for x,y in O]+[tuple(en(s_*(c[0]+(x-c[0])*.86),c[1]+(y-c[1])*.86,.0606)) for x,y in O]; b.add(v,[(q,(q+1)%k,k+(q+1)%k,k+q) for q in range(k)]+[tuple(range(k,2*k))],'blanco')
+        sobre((s_*.36,.125,.0603),(.0052,.0022,.0062),'num')
+    sobre((0,-.10,.0570),(.0095,.0105,.0085),'cara'); tubo_(b,[tuple(en(x,-.50+.60*(x+.10)**2+.16*x,.0545)) for x in(-.34,-.22,-.10,.02,.14,.26,.40)],.0032,'num',6)
+    # saco al hombro con monedas
+    S_=(-.088,.002,.108); elip_(b,S_,(.054,.050,.056),'cuerda',0,3,.16,5,3); cil_(b,(-.080,.002,.152),(-.072,-.002,.172),.020,.013,'cuerda',12); torno(b,[(.012,.168),(.027,.184),(.021,.187),(.001,.178)],(-.071,-.003,0),'cuerda',14); tubo_(b,[(-.073+.018*math.cos(t),-.001+.018*math.sin(t),.169) for t in[2*math.pi*i/14 for i in range(14)]],.0042,'panuelo',6,True)
+    for x,y,z,g in((-.076,-.012,.185,.3),(-.062,.000,.187,-.4),(-.074,.008,.189,.1)): cil_(b,(x,y,z),(x+.004*g,y-.004,z+.004),.0115,.0115,'oro',12)
+    cil_(b,(-.094,-.044,.112),(-.095,-.0485,.114),.021,.021,'oro',14)
+    cil_(b,(-.044,-.026,.132),(-.068,-.026,.158),.014,.011,'capa2',9); elip_(b,(-.070,-.024,.163),(.012,.012,.012),'oscura',0,2)
+    # farol en alto con la otra mano: alumbra la cara y el suelo
+    cil_(b,(.046,-.016,.136),(.076,-.046,.150),.016,.013,'capa2',9); cil_(b,(.076,-.046,.150),(.098,-.066,.192),.013,.010,'capa2',9); elip_(b,(.100,-.068,.200),(.013,.013,.013),'oscura',0,2); farol_(b,(.104,-.074,.142),.32)
+    me=b.mesh('ladron',True); me.set_sharp_from_angle(angle=math.radians(48)); return me
 def numero(s,x,y,z,tam,m,rx=0,ex=.006,f=None,res=3):
     cu=bpy.data.curves.new('n','FONT'); cu.body=s; cu.size=tam; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.extrude=ex; cu.resolution_u=res; cu.bevel_depth=.0022; cu.bevel_resolution=0; cu.font=f or F; cu.materials.append(M[m]); o=bpy.data.objects.new('n',cu); o.location=(x,y,z); o.rotation_euler=(rx,0,0); col.objects.link(o); return o
 def ficha_l(n):

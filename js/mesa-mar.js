@@ -90,7 +90,7 @@ export const MESA_MAR = {
       M.anota(t + '.', s.j); M.avisa(t, { j: s.j }); M.pinta(); await x.pausa(s.j === M.yo ? 1400 : 800);
     },
     async asalto(M, s, x) {
-      M.avisa(M.dice(s.j, 'Asaltas tu nido', 'asalta su nido'), { j: s.j }); if (!x.pr) await M.E.tira([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); M.E.piezas(M.J, !x.pr); M.toca(s.r === 'cae' || s.r === 'toma' ? 'premio' : 'no');
+      M.avisa(M.dice(s.j, 'Asaltas tu nido', 'asalta su nido'), { j: s.j }); if (!x.pr) await M.rueda([s.d, M.J.dados?.[1] || 1], (k) => M.toca('dado', k), 1); M.E.piezas(M.J, !x.pr); M.toca(s.r === 'cae' || s.r === 'toma' ? 'premio' : 'no');
       const g = `sale un ${s.d} contra ${veces(s.f, 'barco')}`, t = s.r === 'toma' ? M.dice(s.j, `Tomas tu nido (${g}): ya es un poblado tuyo`, `toma su nido (${g})`) : s.r === 'cae' ? M.dice(s.j, `Cae una barricada (${g}): ${s.quedan === 1 ? 'queda 1' : `quedan ${s.quedan}`}`, `derriba una barricada (${g})`) : M.dice(s.j, `El nido aguanta (${g}) y pierdes ${veces(s.E.length, 'barco')}`, `falla el asalto (${g}) y pierde ${veces(s.E.length, 'barco')}`); M.anota(t + '.', s.j); M.avisa(t, { j: s.j }); M.pinta(); await x.pausa(1500);
     },
   },

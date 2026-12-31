@@ -50,18 +50,26 @@ Pruebas: `guiones/mercante-rutas.mjs` (todos los puertos, islas y mapas), `guion
 Una pantalla común (tele u ordenador) y un móvil por persona. Los aparatos se conectan entre sí (WebRTC). El servicio público y gratuito de PeerJS solo los presenta: el código de la sala, cuatro letras, es la dirección `cambio-oveja-XXXX`, y el QR lleva a `?sala=XXXX`.
 - `js/red.js`: abrir, entrar y saber si alguien sigue ahí (señal cada 4 s; a los 14 s sin nada se da por perdido). `WEB` es la dirección de la página del juego: hay que cambiarla si se muda.
 - `js/sala.js`: `Sala` (en la pantalla común) es el árbitro. Prueba cada jugada en una copia y la reparte con su número y una huella del estado. `Mando` (en el móvil) la aplica en su propia `Partida`; si la huella no coincide, pide el estado entero. Por eso el motor no puede usar nada al azar que no salga de `J`.
-- `js/mesa-red.js`: lo que cambia en la mesa (tratos entre personas, espera, cubilete, pantalla de tele). `js/amigos.js`: menús, sala de espera y QR. `js/qr.js`: el dibujo del QR.
-- Los dados: `cogeDados`, `agita`, `lanzaDados` y `guardaDados`, en `js/escena.js`. En el móvil crecen (`sitioGrande`) y en la tele la cámara se acerca cuando tira una persona.
+- `js/mesa-red.js`: lo que cambia en la mesa cuando la partida es compartida, y la pantalla común. `js/amigos.js`: menús, sala de espera y QR. `js/qr.js`: el dibujo del QR.
+- `js/mesa-mando.js` y `css/mando.css`: el móvil. Va en horizontal y no enseña el mapa (tampoco lo dibuja, para no gastar batería). Tiene seis vistas (`data-vista`): `espera`, `turno`, `dados`, `construir`, `sitio` y `trato`. En vertical pide girarlo; en Android, al entrar pasa solo a pantalla completa y horizontal.
+- Elegir un sitio: el móvil lo describe con palabras, y con una letra si hay hasta veinte; la pantalla común lo marca y se acerca. Va en el mensaje `mira`.
+- La pantalla común sigue a quien juega (`data-ver="turno"`). «Ver toda la mesa» enseña las islas de todos (`entera`), y también se puede pedir desde el menú del móvil, con el mensaje `vista`.
+- `js/dados.js`: los dados con peso y rebotes. `Puno` son los del móvil (se cogen, se agitan y se lanzan) y `Rueda`, los de la pantalla común. El móvil avisa de la fuerza y el lado con `lanzo`. El resultado lo pone siempre el motor: la tirada se calcula primero y luego se numeran las caras para que quede arriba la que toca.
 - La sala se guarda en la pantalla común (`sala`) y el sitio de cada cual en su móvil (`asiento`, `ficha`), para volver tras un corte o una recarga.
 - Límites: hace falta internet para entrar; algunas redes móviles o de empresa no dejan conectar dos aparatos; dentro de un artefacto de Claude no se permite, y el menú lo dice; los datos de todas las manos viajan a todos los móviles, aunque no se enseñen.
 
-Pruebas, en `herramientas/red/`. `replica.mjs` no necesita nada. `fuera.mjs` usa el servicio público. Las demás (`tele.mjs corto|todo`, `corte.mjs`, `dados.mjs`) necesitan `servidor.mjs` en marcha y un servicio de presentación propio: `npx --yes peer --port 9000`. Las fotos van a la carpeta `DIR`.
+Pruebas, en `herramientas/red/`. `replica.mjs` no necesita nada. Las demás necesitan el servidor de la página (`node herramientas/servidor.mjs`, puerto 8123):
+- `mono.mjs mar,murallas:45 -:45`: alguien pulsa botones al azar en el móvil con esas ampliaciones durante esos segundos (`-` es el juego básico). Avisa si se queda sin salida o si la pantalla común no sabe enseñar una elección.
+- `fuera.mjs`: con el servicio público de PeerJS.
+- `tele.mjs corto|todo`, `corte.mjs` y `mando.mjs [ampliaciones|-] [844x390] [salida|turno|cartas]`: con un servicio de presentación propio, `npx --yes peer --port 9000 -H 127.0.0.1`.
+
+Las fotos van a la carpeta `DIR`.
 
 ## La interfaz de fieltro
 `css/estilo.css` coloca y `css/taller.css` viste: fieltro cosido, pespuntes y botones de madera. Las texturas están en `recursos/interfaz/` (diez por paleta) y salen de `herramientas/blender/interfaz.py`, que las dibuja, e `interfaz-corta.py`, que las recorta. Los bordes son `border-image`: si cambia el tamaño de una textura, cambian sus cortes en `taller.css`. Los colores de cada paleta están en `js/paletas.js`; después de tocarlos, `guiones/contraste.mjs`.
 
 ## Modelos, cartas e iconos
-Guiones de Blender 5.3 en `herramientas/blender/`, que se ejecutan desde esa carpeta (z hacia arriba): `isla.py`, `casa.py`, `amplia*.py`, `cartas.py`, `escenas_*.py`, `iconos*.py`. `exporta.py` y `exporta_cartas.py` los pasan a `recursos/`.
+Guiones de Blender 5.3 en `herramientas/blender/`, que se ejecutan desde esa carpeta (z hacia arriba): `isla.py`, `casa.py`, `amplia*.py`, `cartas.py`, `escenas_*.py`, `iconos*.py`. El ladrón está en `exporta.py` (`ladron_l`), y de ahí sale también su icono. `exporta.py` y `exporta_cartas.py` los pasan a `recursos/`.
 
 ## Pruebas
 Reglas, sin navegador:

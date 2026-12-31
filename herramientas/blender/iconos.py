@@ -118,7 +118,8 @@ def icono(q):
     if q=='mineral': mena_(b,(0,0,-.04),1.18); pon(b,'i',False); return camara(0,0,1.30,.10)
     if q=='punto': estrella_(b,(0,0,0),.60,'oro',-.20); pon(b,'i',False,.02); return camara(0,.0,1.34,.05)
     if q=='guardia': escudo_(b,(0,0,.02),.52,'esmalteA'); pon(b,'i',False); return camara(0,0,1.36)
-    if q=='ladron': put(ladron(),(0,0,-.62),0,5.2); return camara(0,.0,1.36,.16,.35)
+    if q=='ladron':   # el mismo modelo del tablero
+        t=open('exporta.py').read(); G=globals(); G.update(elip_=elip,cil_=cil,tubo_=tubo); exec(t[t.index("nm('capa',"):t.index('def numero(')],G); put(ladron_l(),(0,0,-.60),0,3.75); return camara(.02,-.06,1.36,.34,.10)
     if q=='dados':
         for c,g,n in(((-.30,0,-.16),.5,5),((.34,.22,.02),-.35,3)):
             d=B(); d.box((0,0,-.27),(.54,.54,.54),'dado'); me=d.mesh('d'); o=put(me,c,g); m_=o.modifiers.new('b','BEVEL'); m_.width=.07; m_.segments=4; me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); PT={3:((-.14,.14),(0,0),(.14,-.14)),5:((-.14,-.14),(.14,.14),(0,0),(-.14,.14),(.14,-.14)),4:((-.14,-.14),(.14,.14),(-.14,.14),(.14,-.14)),2:((-.13,.13),(.13,-.13)),6:[(x,y) for x in(-.13,.13) for y in(-.15,0,.15)]}

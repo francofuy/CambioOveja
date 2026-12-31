@@ -70,7 +70,7 @@ class App {
 
   // ---------- bucle y cámara ----------
   bucle = (t) => {
-    requestAnimationFrame(this.bucle); const ms = t - (this.antes ?? t); this.antes = t; if (document.hidden || this.quieto || this.sinImagen) return; const dt = Math.min(0.5, ms / 1000); this.E.avanza(dt); if (this.vitrina) this.mueveVitrina(dt); if (this.prueba) return; this.E.dibuja();
+    requestAnimationFrame(this.bucle); const ms = t - (this.antes ?? t); this.antes = t; if (document.hidden || this.quieto || this.sinImagen) return; const dt = Math.min(0.5, ms / 1000); this.E.avanza(dt); if (this.vitrina) this.mueveVitrina(dt); if (this.prueba || (this.mesa?.mando && this.donde === 'mesa')) return; this.E.dibuja();
     if (this.aj.calidad === 'auto' && ms > 0 && ms < 5000 && !this.cambiando) { const r = this.E.regula(ms); if (r) this.calidad(r); }
   };
   async calidad(n) { if (this.cambiando) return; this.cambiando = true; try { await this.E.calidad(n); } finally { this.cambiando = false; } }
