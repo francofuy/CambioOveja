@@ -406,3 +406,5 @@ td .coste{display:inline-flex;gap:1px;--rec:20px}td .coste img{width:20px;height
 @media(max-height:384px) and (min-aspect-ratio:3/2){#mesa[data-leccion]{--isla:0px}[data-leccion] .utiles{grid-template:auto/auto auto;grid-auto-flow:row}[data-leccion] .utiles button:nth-child(-n+2){display:none}}
 @media(max-height:520px) and (min-aspect-ratio:3/2) and (max-width:740px){#mesa[data-naipes="8"]{--naipe:clamp(21px,calc((100vw - 120px - var(--bandeja))/14.8),42px)}[data-naipes="8"] .naipe b{min-width:17px;height:18px;font-size:12px}.acciones{z-index:1}}
 .ejemplo,.reglas footer .ancho{text-wrap:balance;line-height:1.2;padding-block:6px}
+
+.papelillos{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}.papelillos i{position:absolute;top:0;width:9px;height:14px;border-radius:2px}

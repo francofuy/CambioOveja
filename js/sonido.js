@@ -51,6 +51,16 @@ export class Sonido {
       case 'premio': [523, 659, 784, 1047].forEach((f, i) => this.tono(f, i * 0.09, 0.4, 0.12)); break;
       case 'victoria': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tono(f, i * 0.14, 0.55, 0.15)); this.oveja(1.2, 0.9); this.oveja(1.7, 1.15); break;
       case 'derrota': [392, 349, 311, 262].forEach((f, i) => this.tono(f, i * 0.2, 0.5, 0.12)); this.oveja(1, 0.8); break;
+      case 'hacha': this.golpe(0, 1100, 0.07, 0.30, 3); this.golpe(0.01, 300, 0.09, 0.30, 1.4); break;
+      case 'cae': this.golpe(0, 170, 0.32, 0.50, 0.8); this.golpe(0.03, 700, 0.16, 0.15, 0.8); break;
+      case 'siega': this.golpe(0, 4200, 0.09, 0.06, 0.8); break;
+      case 'pico': this.golpe(0, 1700, 0.06, 0.24, 5); this.tono(1320, 0, 0.12, 0.04); break;
+      case 'martillo': this.golpe(0, 820, 0.06, 0.32, 3); break;
+      case 'paso': this.golpe(0, 240, 0.09, 0.26, 1.1); break;
+      case 'risa': [0, 0.15, 0.30, 0.47].forEach((t, i) => this.tono(250 - i * 22, t, 0.12, 0.11, 'sawtooth', 185 - i * 16)); break;   // la del ladrón
+      case 'oveja': this.oveja(0, 0.85 + Math.random() * 0.25); this.oveja(0.3, 1 + Math.random() * 0.3); break;
+      case 'cohete': this.golpe(0, 2600, 0.6, 0.05, 1.2); this.tono(420, 0, 0.6, 0.02, 'sine', 1300); break;
+      case 'estalla': this.golpe(0, 110, 0.5, 0.6, 0.7); this.golpe(0.05, 1900, 0.7, 0.09, 0.5); break;
       case 'no': this.tono(180, 0, 0.12, 0.14, 'square', 150); break;
     }
   }

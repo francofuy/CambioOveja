@@ -80,7 +80,7 @@ export const ISLAS = {
   // Pasa las fichas a los lotes que se dibujan
   vuelca() {
     if (this.J?.rumbo) this.sigueCarga(); this.revuelta = false; const P = this.pz; for (const t in P) P[t].vacia(); this.monton.vacia();
-    for (const p of this.fic) { if (!(p.s > 0) || (p.t === 'camino' && p.id >= 0 && p.id === this.J.jug[p.j]?.rota)) continue; const I = this.islas?.[p.j], m = this.modeloDe(p), l = p.t === 'camino' && p.id < 0 && !p.vuela && I && I.tipo === 'rival' ? this.monton : (P[m] ||= this.mod[m] && this.lote(m, 8)); if (!l) continue; if (l.n >= l.cap) l.crece(l.cap * 2); l.d.set([p.x, p.y, p.z, p.s, p.g, LIBRE, (p.t === 'barco' && !p.vuela) || (p.t === 'nave' && (!p.vuela || p.surca)) || p.flota >= 0 ? 2.5 : 0, ((p.flota >= 0 ? p.flota : p.k) * 0.31) % 1, p.c[0], p.c[1], p.c[2], this.manita?.p === p ? 0.34 : p.a], l.n * 12); l.n++; l.sucio = true;
+    for (const p of this.fic) { if (!(p.s > 0) || p.obra || (p.t === 'camino' && p.id >= 0 && p.id === this.J.jug[p.j]?.rota)) continue; const I = this.islas?.[p.j], m = this.modeloDe(p), l = p.t === 'camino' && p.id < 0 && !p.vuela && I && I.tipo === 'rival' ? this.monton : (P[m] ||= this.mod[m] && this.lote(m, 8)); if (!l) continue; if (l.n >= l.cap) l.crece(l.cap * 2); l.d.set([p.x, p.y, p.z, p.s, p.g, LIBRE, (p.t === 'barco' && !p.vuela) || (p.t === 'nave' && (!p.vuela || p.surca)) || p.flota >= 0 ? 2.5 : 0, ((p.flota >= 0 ? p.flota : p.k) * 0.31) % 1, p.c[0], p.c[1], p.c[2], this.manita?.p === p ? 0.34 : p.a], l.n * 12); l.n++; l.sucio = true;
       if (p.t === 'barco' && p.id >= 0 && this.mod.armas && this.J.jug[p.j]?.guerra?.includes(p.id)) { const q = (P.armas ||= this.lote('armas', 8)); if (q.n >= q.cap) q.crece(q.cap * 2); q.d.set(l.d.subarray((l.n - 1) * 12, l.n * 12), q.n * 12); q.n++; q.sucio = true; }   // un barco de guerra lleva además escudos, espolón y gallardete
       if (p.carga && this.mod['carga_' + p.carga]) { const m = 'carga_' + p.carga, l = (P[m] ||= this.lote(m, 4)), d = -0.02 * p.s; l.mete(copia(p.x + Math.cos(p.g) * d, p.y + Math.sin(p.g) * d, p.z + ((p.nv || 1) > 1 ? 0.142 : 0.078) * p.s, p.s * 0.95, p.g)); } }   // lo que lleva el carro, en la baca
   },
@@ -96,8 +96,8 @@ export const ISLAS = {
       const faltan = new Set(L); for (const p of this.fic) if (p.t === t && p.j === j && p.id >= 0) { if (faltan.has(p.id)) faltan.delete(p.id); else { p.id = -1; V.push([p, 0]); } }
       for (const id of faltan) { const p = mano && mano.t === t && mano.j === j && mano.id < 0 ? mano : this.libre(t, j) || (this.tropa && t === 'poblado' ? this.nuevaFicha(t, j, 9) : null); if (!p) continue; p.id = id; V.push([p, (t === 'ciudad' || t === 'atarazana') && p !== mano ? 0.12 : 0]); }
     }));
-    if (this.lad.id !== J.ladron || mano === this.lad) { this.lad.id = J.ladron; V.push([this.lad, 0]); } if (V.some(([p]) => p === mano)) this.manita = null;
-    let seg = 0; V.forEach(([p, e]) => { if (an) seg = Math.max(seg, e + this.viaja(p, e, p.id >= 0 ? alCaer : null, p === mano)); else { this.para(p); this.asienta(p); } }); this.fic.forEach((p) => { if (!p.s) this.asienta(p); }); if (J.rumbo) { seg = Math.max(seg, this.cargas(J, an, mano, alCaer)); this.arrima(an); } if (this.tropa || J.carretas) this.estados(an); this.ponAnadidos(anima);
+    const nuevo = this.lad.id !== J.ladron && J.ladron >= 0 && an && this.vive(); if (this.lad.id !== J.ladron || mano === this.lad) { this.lad.id = J.ladron; V.push([this.lad, 0]); } if (V.some(([p]) => p === mano)) this.manita = null;
+    let seg = 0; V.forEach(([p, e]) => { if (an) seg = Math.max(seg, p === this.lad && nuevo ? this.llegaLadron(p, p === mano, alCaer) : e + this.viaja(p, e, p.id >= 0 ? alCaer : null, p === mano)); else { this.para(p); this.asienta(p); } }); this.fic.forEach((p) => { if (!p.s) this.asienta(p); }); if (J.rumbo) { seg = Math.max(seg, this.cargas(J, an, mano, alCaer)); this.arrima(an); } if (this.tropa || J.carretas) this.estados(an); this.ponAnadidos(anima);
     this.apaga(J.ladron); this.luces(); this.avisos(); return seg;
   },
   // Quién está despierto y qué ciudades tienen monumento. Lo que cambia da un brinco
@@ -109,17 +109,17 @@ export const ISLAS = {
   },
   // Un barco del extremo o un guardia que cambia de sitio va directo al nuevo, sin pasar por su isla
   navega(j, de, a, alCaer, tipos = ['barco']) { const p = this.fic.find((q) => tipos.includes(q.t) && q.j === j && q.id === de); if (!p) return 0; p.id = a; if (this.manita?.p === p) this.manita = null; if (this.calmado) { this.para(p); this.asienta(p); return 0; } if (p.t === 'carro') p.mira = CRUCE[a].x < CRUCE[de].x - 0.01 ? Math.PI : 0; return this.viaja(p, 0, alCaer, false, p.t === 'barco' || p.t === 'carro'); },
-  para(p) { p.vuela = false; this.anims = this.anims.filter((a) => a.id !== 'f' + p.k); },
+  para(p) { if (p.hilo) this.corta(p.hilo); p.vuela = false; this.anims = this.anims.filter((a) => a.id !== 'f' + p.k); },
   // Un salto en arco desde donde está la ficha hasta su sitio
   viaja(p, espera = 0, alCaer = null, enMano = false, raso = false) {
-    const B = this.lugarDe(p); if (!B) { this.para(p); p.s = 0; this.revuelta = true; return 0; } if (!p.s) { [p.x, p.y, p.z, p.s, p.g] = B; p.z += 1.3; }
+    if (p.hilo) this.corta(p.hilo); const B = this.lugarDe(p); if (!B) { this.para(p); p.s = 0; this.revuelta = true; return 0; } if (!p.s) { [p.x, p.y, p.z, p.s, p.g] = B; p.z += 1.3; }
     const a = [p.x, p.y, p.z, p.s, p.g], d = Math.hypot(B[0] - a[0], B[1] - a[1]), corto = d < 0.7, seg = (corto ? 0.36 : raso && p.t === 'carro' ? 0.34 + d * 0.22 : 0.86 + Math.min(0.34, d * 0.026)) * this.prisa, v0 = corto || enMano || (raso && p.t === 'carro') ? 0 : 0.17, v1 = corto ? 0.55 : 0.84, alto = corto || raso ? 0 : 0.85 + d * 0.10, per = p.t === 'camino' || p.t === 'barco' || p.t === 'puente' ? Math.PI : 2 * Math.PI, H = raso && p.t === 'carro' ? Math.atan2(B[1] - a[1], B[0] - a[0]) : null, tuerza = (x, y, u) => x + (((y - x) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * u; let ya = false; p.vuela = true;
     this.anima(seg, (k) => {
       const b = this.lugarDe(p) || a, dg = ((b[4] - a[4]) % per + per * 1.5) % per - per / 2;
       if (k < v0) { const u = k / v0; p.z = a[2] + Math.sin(u * Math.PI) * 0.20 * a[3]; p.s = a[3] * (1 + 0.05 * Math.sin(u * Math.PI)); }
       else if (k < v1) { const u = (k - v0) / (v1 - v0), q = corto ? u : suave(u); p.x = mezcla(a[0], b[0], q); p.y = mezcla(a[1], b[1], q); p.z = corto ? mezcla(a[2], b[2], u * u) : mezcla(a[2], b[2], q) + alto * 4 * u * (1 - u); p.s = mezcla(a[3], b[3], q); p.g = H === null ? a[4] + dg * q : u < 0.2 ? tuerza(a[4], H, u / 0.2) : u > 0.85 ? tuerza(H, b[4], (u - 0.85) / 0.15) : H; }   // un carro rueda mirando hacia donde va
       else { const u = (k - v1) / (1 - v1); [p.x, p.y, p.z, , p.g] = b; p.s = b[3] * (1 + 0.11 * Math.sin(u * Math.PI)); if (!ya) { ya = true; alCaer?.(p); } }
-      this.revuelta = true; if (k >= 1) { p.vuela = false; this.asienta(p); this.luces(); }
+      this.revuelta = true; if (k >= 1) { p.vuela = false; this.asienta(p); if (this.seAlza(p)) this.obra(p); this.luces(); }
     }, espera, 'f' + p.k); this.luces(); return seg;
   },
 

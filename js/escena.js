@@ -8,6 +8,7 @@ import { Casa, HITOS as HITOS_CASA, FOCO } from './casa.js';
 import { ANADIDOS, PAQUETE } from './anadidos.js';
 import { NAVEGA } from './anadidos-rumbo.js';
 import { MERCANTE } from './mercante.js';
+import { VIDA, luzDeHora } from './vida.js';
 import { CAUCES, LUGAR, cursos, orienta, encara } from './cauces.js';
 
 const ESPECIAL = { monte: 1, trigo: 2, desierto: 3, equipo: 4, espiga: 5, pasto: 6, hoja1: 7, hoja2: 7, hoja3: 7, vequipo: 8, madera: 9, tronco: 9, brasa: 10, marca: 11, ficha: 12, num: 12, numr: 12, lana: 13, jerseyx: 14, jersey: 15, pelo: 16, llama: 10 };
@@ -70,7 +71,7 @@ export class Escena {
     this.canvas = canvas; this.gl = contexto(canvas); if (!this.gl) throw new Error('sin-webgl2');
     this.t = 0; this.anims = []; this.fx = new Float32Array(12).fill(1); this.losas = new Float32Array(256); this.losas[255] = 1; this.lotes = []; this.manchas = []; this.nivel = 'media'; this.escala = 1; this.paletaId = 'brasa'; this.pal = plana(PALETAS.brasa);
     this.cam = { yaw: 0, pitch: 0.93, zoom: 1, x: 0, y: 0 }; this.meta = { ...this.cam }; this.deriva = 0; this.zona = [0, 0, 1, 1]; this.desen = 0; this.desenMeta = 0; this.velo = 0; this.veloMeta = 0; this.veloC = [0.1, 0.1, 0.1]; this.costaJ = null; this.dadosN = [1, 6]; this.calmado = false; this.cuenta = 0;
-    this.luzL = 6.6; this.costaL = 14; this.costaN = 448; this.oculto = new Set(); this.islas = null; this.fic = []; this.conIslas = false; this.balS = 1.05; this.hitos = []; this.pal0 = null; this.sala = null;
+    this.luzL = 6.6; this.costaL = 14; this.costaN = 448; this.oculto = new Set(); this.islas = null; this.fic = []; this.conIslas = false; this.balS = 1.05; this.hitos = []; this.pal0 = null; this.sala = null; this.horaK = null; this.vida = true;
   }
 
   // ---------- carga ----------
@@ -82,7 +83,7 @@ export class Escena {
     };
     const [js, txt, cj, ct] = await Promise.all([lee('modelos.json', 'json'), baja('modelos.txt', 0.02, 0.35, 2.6e6), lee('casa.json', 'json'), lee('casa.txt', 'arrayBuffer')]); this.origen = base; this.info = js; this.mod = {}; this.paq = {}; this.matB = []; this.matK = new Map(); avisa(0.35);
     this.matD = new Float32Array(MATS * 16); this.tMat = textura(gl, { w: MATS, h: 4, i: gl.RGBA32F, f: gl.RGBA, t: gl.FLOAT, datos: this.matD, filtro: gl.NEAREST });   // materiales en una textura de 4 filas
-    this.suma('base', js, deBase64(txt)); this.suma('casa', cj, deBase64(ct)); this.casaInfo = cj; this.casaBin = this.paq.casa.bin; this.casaGL = this.paq.casa; gl.vertexAttrib4f(7, 0, 0, 0, 0);   // sin esqueleto, la textura sigue a la forma
+    this.suma('base', js, deBase64(txt)); this.suma('casa', cj, deBase64(ct)); this.casaInfo = cj; this.casaBin = this.paq.casa.bin; this.casaGL = this.paq.casa; this.montaVida(); gl.vertexAttrib4f(7, 0, 0, 0, 0);   // sin esqueleto, la textura sigue a la forma
     await espera(); this.tRuido = textura3D(gl, 64, ruido3D(64)); avisa(0.5); await espera(); this.tCosta = textura(gl, { w: this.costaN, h: this.costaN, i: gl.RG16F, f: gl.RG, t: gl.FLOAT, datos: this.costa() }); avisa(0.58);
     this.ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferData(gl.UNIFORM_BUFFER, 1664, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo); this.marco = new Float32Array(416);
     this.vacio = gl.createVertexArray(); this.agua(); this.manchasGL(); { const n = this.nivel === 'minima' ? 512 : 1024; this.tLuz = destino(gl, n, n); } this.cartaGL();
@@ -152,7 +153,7 @@ export class Escena {
   paquetes(con = []) { return Promise.all([...new Set((con || []).map((m) => PAQUETE[m]).filter(Boolean))].map((k) => this.paquete(k))); }
   // Monta el tablero de una partida. Con animación, las losetas emergen del mar
   tablero(J, anima = true) {
-    trazaMapa(J.celdas); this.mapaN = MAPA.n; for (const k in this.veg) { const l = this.veg[k]; l.n = this.vegFija[k]; } this.losaL.forEach((l) => { l.borra(); this.lotes.splice(this.lotes.indexOf(l), 1); }); this.sueltaTallas(); this.cotas = {}; this.cursos = cursos(J); this.puestas = []; this.matas = []; this.losaL = []; this.losaM = {}; this.cont = {}; Object.values(this.fichas).forEach((l) => l.vacia()); this.carteles.forEach((l) => l.vacia()); this.muelles.vacia(); this.anims = this.anims.filter((a) => a.fijo);
+    this.limpiaVida(); trazaMapa(J.celdas); this.mapaN = MAPA.n; for (const k in this.veg) { const l = this.veg[k]; l.n = this.vegFija[k]; } this.losaL.forEach((l) => { l.borra(); this.lotes.splice(this.lotes.indexOf(l), 1); }); this.sueltaTallas(); this.cotas = {}; this.cursos = cursos(J); this.puestas = []; this.matas = []; this.losaL = []; this.losaM = {}; this.cont = {}; Object.values(this.fichas).forEach((l) => l.vacia()); this.carteles.forEach((l) => l.vacia()); this.muelles.vacia(); this.anims = this.anims.filter((a) => a.fijo);
     this.J = J; this.vistas = new Set(); this.altF = []; this.sitF = []; this.ficha = []; this.limpiaAnadidos(); this.creaFichas(J); this.coloca(null); this.estreno = anima; this.nMazo = J.mazo.length; this.enTurno = -1; this.puede({}); if (this.balsa) this.ponMazo(); this.montaDados(J);   // al seguir una partida, la última tirada
     const f = MAPA.f, z = SUELO * (1 - f); J.hex.forEach((_, i) => this.ponLosa(i));
     this.ponPuertos(false);
@@ -193,15 +194,15 @@ export class Escena {
     for (const [a, b] of L) { const u = a * C - b * S, v = a * S + b * C; if (R && R.d(u, v) < 0.3) continue; const z = L.length > 1 ? Math.min(...[[0, 0], [0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]].map(([i, j]) => alto(u + i, v + j))) : alto(u, v); if (!m || z > m[2]) m = [H.x + u * f, H.y + v * f, z]; }
     m ||= [H.x, H.y, alto(0, 0)]; m[2] -= 0.012; T.seco = m; return [...m];
   }
-  apaga(h) { const W = this.J?.asalto?.lobos; for (let i = 0; i < HEX.length; i++) this.losas[i * 4 + 2] = this.J && this.J.hex[i].n && (i === h || W?.[i] > 2) ? 0.55 : 0; }   // la losa del ladrón y las que ha tomado la manada
+  apaga(h) { const W = this.J?.asalto?.lobos; for (let i = 0; i < HEX.length; i++) this.losas[i * 4 + 2] = this.J && this.J.hex[i].n && ((i === h && !this.lad?.anda) || W?.[i] > 2) ? 0.55 : 0; }   // la losa del ladrón y las que ha tomado la manada
   tokens(s = this.escF || 1.3) { const antes = this.escF; this.escF = s; (this.ficha || []).forEach((f) => { if (f) for (let k = 0; k < f.length; k += 4) f[k].cambia(f[k + 1], 3, s * MAPA.f); }); if ((this.J?.pesca || this.J?.mar?.aldeas) && Math.abs(antes - s) > 1e-4) this.ponAnadidos(false); }
   luces() {   // charcos de luz y sombra de contacto de lo que se pone sobre el tablero
     const M = [], J = this.J, F = MAPA.f; if (!J) return; const luz = (x, y, r, k) => M.push(x, y, r, 0, 1.0 * k, 0.46 * k, 0.14 * k, 0), pie = (x, y, w, h, g, k) => M.push(x, y, w, g, k, 0, 0, h);
     for (const p of this.fic) {   // en el tablero, a tamaño natural; en las islas, a la escala de cada una
-      if (p.vuela || !(p.s > 0) || this.manita?.p === p || p.t === 'nave') continue; const q = p.s / TAM[p.t], en = p.id >= 0;
+      if (p.vuela || p.obra || !(p.s > 0) || this.manita?.p === p || p.t === 'nave') continue; const q = p.s / TAM[p.t], en = p.id >= 0;
       if (BULTOS.includes(p.t)) { if (!en || p.id >= 3e6) pie(p.x, p.y, (p.t === 'familia' ? 0.17 : 0.13) * q, 0.12 * q, p.g, 0.55); } else if (p.t === 'atarazana') { luz(p.x, p.y - 0.06 * q, 0.75 * q, en ? 1.1 : 0.25); pie(p.x, p.y, 0.34 * q, 0.26 * q, p.g, 0.75); } else if (p.t === 'poblado') { luz(p.x, p.y - 0.06 * q, 0.62 * q, en ? 0.85 : 0.22); pie(p.x, p.y, 0.24 * q, 0.20 * q, p.g, 0.75); } else if (p.t === 'ciudad') { luz(p.x, p.y - 0.06 * q, 0.85 * q, en ? 1.25 : 0.25); pie(p.x, p.y, 0.32 * q, 0.22 * q, p.g, 0.8); } else if (p.t === 'ladron') { pie(p.x, p.y, 0.30 * F, 0.28 * F, 0, 0.6); luz(p.x + 0.29 * F, p.y - 0.30 * F, 1.0 * F, 1.5); } else if (p.t === 'muralla') { if (en || !p.n) pie(p.x, p.y, 0.40 * q, 0.36 * q, p.g, 0.7); } else if (TROPA.includes(p.t)) { pie(p.x, p.y, 0.19 * q, 0.17 * q, 0, 0.6); if (p.on) luz(p.x + 0.10 * q, p.y - 0.10 * q, 0.52 * q, 0.9); } else if (p.t === 'mastin') pie(p.x, p.y, 0.17 * q, 0.16 * q, 0, 0.6); else if (p.t === 'carro') pie(p.x - 0.04 * q * Math.cos(p.g), p.y - 0.04 * q * Math.sin(p.g), 0.25 * q, 0.13 * q, p.g, 0.65); else if (p.t !== 'barco' && (en || p.n < 5)) pie(p.x, p.y, 0.46 * q, 0.13 * q, p.g, 0.6);
     }
-    this.sala?.huellas(luz, pie); (this.focos || []).forEach(([x, y, s]) => luz(x, y, 0.70 * s, 1.1)); if (this.balsa && this.mazosN && !this.enCasa) pie(this.bal[0], this.bal[1] - 0.295 * this.balS, 0.62 * this.balS, 0.30 * this.balS, 0, 0.55); else if (this.balsa && this.nMazo && !this.enCasa) pie(this.bal[0], this.bal[1] - 0.31 * this.balS, 0.27 * this.balS, 0.36 * this.balS, 0, 0.7);
+    this.sala?.huellas(luz, pie); (this.focos || []).concat(this.velas || []).forEach(([x, y, s]) => luz(x, y, 0.70 * s, 1.1)); if (this.balsa && this.mazosN && !this.enCasa) pie(this.bal[0], this.bal[1] - 0.295 * this.balS, 0.62 * this.balS, 0.30 * this.balS, 0, 0.55); else if (this.balsa && this.nMazo && !this.enCasa) pie(this.bal[0], this.bal[1] - 0.31 * this.balS, 0.27 * this.balS, 0.36 * this.balS, 0, 0.7);
     J.puertos.forEach((p) => { const [x, y, g] = this.puerto(p.e), n = [-Math.sin(g), Math.cos(g)]; luz(x + (n[0] * 0.68 + n[1] * 0.25) * F, y + (n[1] * 0.68 - n[0] * 0.25) * F, 0.55 * F, 0.55); }); this.lucesAnadidos(luz, pie);
     (this.ficha || []).forEach((f) => { if (f) for (let k = 0; k < f.length; k += 4) pie(f[k + 2], f[k + 3], 0.25 * F, 0.25 * F, 0, 0.5); }); this.manchas = new Float32Array(M); this.manchasSucias = true;
   }
@@ -252,7 +253,7 @@ export class Escena {
 
   // ---------- animación, cámara y paletas ----------
   anima(seg, f, espera_ = 0, id) { if (id) this.anims = this.anims.filter((a) => a.id !== id); const a = { t: -espera_, seg, f, id }; this.anims.push(a); return a; }
-  paleta(id, seg = 0.9) { const a = { ...this.pal }, b = plana(PALETAS[id]), de = this.paletaId; this.paletaId = id; if (this.sala && de !== id) this.sala.cambiaLuz(de, this.calmado ? 0 : seg); if (!this.tMat) { this.pal = b; return; } const ta = this.tinte, tb = this.tintes(id); if (!seg || this.calmado) { this.pal = b; this.tinte = tb; this.pintaMat(tb); return; } this.anima(seg, (k) => { const q = suave(k), o = {}; this.tinte = ta.map((v, i) => mezcla(v, tb[i], q)); this.pintaMat(this.tinte); for (const c in b) o[c] = b[c].map((v, i) => mezcla(a[c][i], v, q)); this.pal = o; }, 0, 'paleta').fijo = true; }
+  paleta(id, seg = 0.9) { const a = { ...this.pal }, b = this.horaK === null ? plana(PALETAS[id]) : luzDeHora(this.horaK), de = this.paletaId; this.paletaId = id; if (this.sala && de !== id) this.sala.cambiaLuz(de, this.calmado ? 0 : seg); if (!this.tMat) { this.pal = b; return; } const ta = this.tinte, tb = this.tintes(id); if (!seg || this.calmado) { this.pal = b; this.tinte = tb; this.pintaMat(tb); return; } this.anima(seg, (k) => { const q = suave(k), o = {}; this.tinte = ta.map((v, i) => mezcla(v, tb[i], q)); this.pintaMat(this.tinte); for (const c in b) o[c] = b[c].map((v, i) => mezcla(a[c][i], v, q)); this.pal = o; }, 0, 'paleta').fijo = true; }
   // Colores de los materiales que cada paleta cambia (hierba menta, montañas lila...)
   tintes(id) { const t = PALETAS[id].tinte || {}; return Float32Array.from(this.matB.flatMap((m) => t[m.n] || m.c)); }
   pintaMat(c) { const gl = this.gl, n = MATS; for (let i = 0; i < c.length / 6; i++) for (let f = 0; f < 2; f++) for (let k = 0; k < 3; k++) this.matD[(f * n + i) * 4 + k] = c[i * 6 + f * 3 + k]; gl.activeTexture(gl.TEXTURE0 + UNIDAD.tMat); gl.bindTexture(gl.TEXTURE_2D, this.tMat); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 4, gl.RGBA, gl.FLOAT, this.matD); }
@@ -287,7 +288,7 @@ export class Escena {
   avanza(dt) {
     this.t += this.calmado ? dt * 0.35 : dt; const C = this.cam, M = this.meta, k = 1 - Math.exp(-dt * 7); for (const q in M) C[q] += (M[q] - C[q]) * k; if (this.zonaM) { const z = 1 - Math.exp(-dt * 3.2); this.zona = this.zona.map((v, i) => v + (this.zonaM[i] - v) * z); this.dist += (this.distM - this.dist) * z; } { const z = 1 - Math.exp(-dt * 6); this.desen += (this.desenMeta - this.desen) * z; this.velo += (this.veloMeta - this.velo) * z; }
     for (const a of [...this.anims]) { if (!this.anims.includes(a)) continue; a.t += dt; if (a.t < 0) continue; const q = Math.min(1, a.t / a.seg); a.f(q); if (q >= 1) this.anims = this.anims.filter((x) => x !== a); }
-    this.sala?.avanza(dt); this.brinca(); this.sigueMano(dt); this.navegaMercantes(dt); if (this.revuelta) this.vuelca(); if (this.exSucio) this.vuelcaAnadidos();
+    this.sala?.avanza(dt); this.brinca(); this.sigueMano(dt); this.navegaMercantes(dt); this.avanzaVida(dt); if (this.revuelta) this.vuelca(); if (this.exSucio) this.vuelcaAnadidos();
     const t = this.t; this.rumbo.forEach(([x, y, a, b, w], i) => { const f = t * w + i * 1.7, l = this.barcos, X = x + a * Math.cos(f), Y = y + b * Math.sin(f); l.cambia(i, 0, X); l.cambia(i, 1, Y); l.cambia(i, 2, AGUA - 0.03 + 0.014 * Math.sin(t * 1.3 + i * 2)); l.cambia(i, 4, Math.atan2(b * Math.cos(f), -a * Math.sin(f)) + 0.05 * Math.sin(t * 0.8 + i)); });
     const g = this.cam.yaw + (this.deriva ? Math.sin(t * 0.06) * this.deriva : 0); this.apunta(g); this.carteles.forEach((l) => { for (let i = 0; i < l.n; i++) { const X = l.d[i * 12], Y = l.d[i * 12 + 1]; l.cambia(i, 4, g + Math.max(-0.4, Math.min(0.4, (this.ojo ? Math.atan2(this.ojo[0] - X, Y - this.ojo[1]) - g : 0)))); } });
   }
@@ -336,7 +337,7 @@ export class Escena {
     const camara = lejos(Q.vp, this.VP, 1e-4), sol = lejos(Q.svp, this.SVP, 0); let algo = this.nuevo || !!K || this.anims.length > 0 || !Q.fx || this.fxE.some((v, i) => v !== Q.fx[i]), suelo = false;
     for (let i = 0; i < 256; i++) if (Q.losas[i] !== this.losas[i]) { suelo = true; break; } if (suelo) Q.losas.set(this.losas);
     if (Q.L.length !== lotes.length || lotes.some((l, i) => l !== Q.L[i])) { algo = true; Q.L = [...lotes]; const suelo = (l) => l.nombre?.startsWith('losa'); Q.orden = K ? lotes : [...lotes.filter((l) => !suelo(l)), ...lotes.filter(suelo)]; }   // el terreno, al final: así no se pinta el suelo que tapan los árboles y las casas
-    for (const l of lotes) if (l.verT !== l.ver || l.nT !== l.n) { if (l.verT !== undefined) { l.vivo = q + 40; if (l !== this.barcos) algo = true; } l.verT = l.ver; l.nT = l.n; }
+    for (const l of lotes) if (l.verT !== l.ver || l.nT !== l.n) { if (l.verT !== undefined) { l.vivo = q + 40; if (l !== this.barcos && !l.leve) algo = true; } l.verT = l.ver; l.nT = l.n; }
     if (camara) Q.vp = Array.from(this.VP); if (sol) Q.svp = Array.from(this.SVP); Q.fx = Float32Array.from(this.fxE); Q.suelo = suelo; const todo = algo || suelo || sol, par = q % 2 === 0, nuevo = this.nuevo; this.nuevo = false; if (nuevo) this.som.L = null;
     return { sombra: nuevo || (N.cada ? q % N.cada === 0 : todo || par), reflejo: todo || camara || par, niebla: todo || camara || !par, entera: !!K || sol || suelo };
   }
@@ -409,5 +410,5 @@ const espera = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const plana = (p) => { const o = {}; for (const k in p) if (!['ui', 'n', 'd', 'muestra', 'tinte'].includes(k)) o[k] = Array.isArray(p[k]) ? [...p[k]] : [p[k]]; return o; };
 // Giro que deja la cara n hacia arriba
 function cara(n, g) { const h = Math.PI / 2, R = { 1: M3.id(), 6: M3.eje([1, 0, 0], Math.PI), 2: M3.eje([1, 0, 0], -h), 5: M3.eje([1, 0, 0], h), 3: M3.eje([0, 1, 0], -h), 4: M3.eje([0, 1, 0], h) }[n]; return M3.mul(M3.eje([0, 0, 1], g), R); }
-Object.assign(Escena.prototype, ISLAS, ANADIDOS, CAUCES, NAVEGA, MERCANTE);
+Object.assign(Escena.prototype, ISLAS, ANADIDOS, CAUCES, NAVEGA, MERCANTE, VIDA);
 export { cara };

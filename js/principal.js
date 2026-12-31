@@ -15,12 +15,12 @@ import { LECCIONES, ejemploDe } from './lecciones.js';
 import { AMIGOS } from './amigos.js';
 import { limpiaCodigo } from './red.js';
 
-const BASE = { paleta: 'brasa', calidad: 'auto', sonido: true, ritmo: 'normal', ofertas: true, nivel: 'normal', rivales: 3, color: 'rojo', nombre: '', tablero: 'equilibrado', con: [], esc: {}, fx: Array(12).fill(1) };
+const BASE = { paleta: 'brasa', calidad: 'auto', sonido: true, ritmo: 'normal', ofertas: true, dia: true, vida: true, nivel: 'normal', rivales: 3, color: 'rojo', nombre: '', tablero: 'equilibrado', con: [], esc: {}, fx: Array(12).fill(1) };
 const hexRGB = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
 
 class App {
   constructor() {
-    const q = new URLSearchParams(location.search); this.prueba = q.has('prueba'); this.aj = { ...BASE, ...(lee('ajustes') || {}) }; if (!PALETAS[this.aj.paleta]) this.aj.paleta = 'brasa'; if (!Array.isArray(this.aj.fx) || this.aj.fx.length !== 12) this.aj.fx = Array(12).fill(1); this.aj.con = (Array.isArray(this.aj.con) ? this.aj.con : []).filter((k) => HAY.includes(k)); this.aj.esc = { ...this.aj.esc }; if (q.has('paleta') && PALETAS[q.get('paleta')]) this.aj.paleta = q.get('paleta');
+    const q = new URLSearchParams(location.search); this.prueba = q.has('prueba'); this.pruebaDia = q.has('dia'); this.aj = { ...BASE, ...(lee('ajustes') || {}) }; if (!PALETAS[this.aj.paleta]) this.aj.paleta = 'brasa'; if (!Array.isArray(this.aj.fx) || this.aj.fx.length !== 12) this.aj.fx = Array(12).fill(1); this.aj.con = (Array.isArray(this.aj.con) ? this.aj.con : []).filter((k) => HAY.includes(k)); this.aj.esc = { ...this.aj.esc }; if (q.has('paleta') && PALETAS[q.get('paleta')]) this.aj.paleta = q.get('paleta');
     this.semilla = this.prueba ? 11 : this.sortea(); this.canvas = $('#isla'); this.son = new Sonido(this.aj.sonido); this.donde = 'carga'; this.viste(this.aj.paleta);
     for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => this.son.arranca(), true);   // en el móvil solo vale al levantar el dedo; y si algo lo interrumpe, vuelve con el siguiente toque
     document.addEventListener('visibilitychange', () => { this.son.calla(document.hidden); this.antes = null; });
@@ -53,9 +53,10 @@ class App {
   }
   // Crea la escena: al arrancar y cuando el dispositivo suelta la tarjeta gráfica y la devuelve
   async escena(avisa) {
-    const E = (this.E = new Escena(this.canvas)), calma = matchMedia('(prefers-reduced-motion: reduce)').matches; E.nivel = this.aj.calidad === 'auto' ? this.tantea() : this.aj.calidad; E.fx = Float32Array.from(this.aj.fx); await E.carga('recursos/', avisa); E.paquete('puerto').catch((e) => console.warn(e.message)); try { await E.paquetes([...this.extras.con, ...(this.previa?.con || []), ...((this.mesa?.P && this.mesa.J.con) || [])]); } catch (e) { console.warn(e.message); this.aj.con = []; if (this.previa?.con) this.previa = null; }
+    const E = (this.E = new Escena(this.canvas)), calma = matchMedia('(prefers-reduced-motion: reduce)').matches; E.nivel = this.aj.calidad === 'auto' ? this.tantea() : this.aj.calidad; E.fx = Float32Array.from(this.aj.fx); await E.carga('recursos/', avisa); E.paquete('puerto').catch((e) => console.warn(e.message)); E.oye = (k, x) => this.son.toca(k, x); this.vidas(); try { await E.paquetes([...this.extras.con, ...(this.previa?.con || []), ...((this.mesa?.P && this.mesa.J.con) || [])]); } catch (e) { console.warn(e.message); this.aj.con = []; if (this.previa?.con) this.previa = null; }
     E.veloC = hexRGB(PALETAS[this.aj.paleta].ui.fondo); E.calmado = true; E.paleta(this.aj.paleta, 0); E.calmado = calma;
   }
+  vidas() { this.E.vida = this.aj.vida !== false && !this.mesa?.mando; }   // en el móvil que hace de mando no hay isla que animar
   async rehace() {
     const red = this.donde === 'mesa' && this.mesa.red, J = this.donde === 'mesa' && (red || !this.mesa.fin) ? this.mesa.J : null; await this.escena(); this.mesa.E = this.E; this.E.base = this.ritmo; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); this.sinImagen = this.quieto = false; this.antes = null;
     if (J) { const l = this.mesa.lec; this.mesa.deja(); this.aMesa(() => (red ? this.mesa.enRed(J, red) : l ? this.mesa.leccion(l.k, l.vuelve) : this.mesa.sigue(J))); } else this.menu();
@@ -179,7 +180,7 @@ class App {
   ajustes() {
     const a = this.aj, S = (t, n, v, f) => { const b = h('button.interruptor', { role: 'switch', 'aria-checked': v ? 'true' : 'false', on: { click: () => { v = !v; b.setAttribute('aria-checked', v ? 'true' : 'false'); f(v); this.son.toca('clic'); } } }, h('span.t', {}, h('b', { text: t }), n ? h('small', { text: n }) : null), h('i')); b.pon = (x) => { if (x !== v) { v = x; b.setAttribute('aria-checked', v ? 'true' : 'false'); } }; return b; };
     const fx = EFECTOS.map(([t, n], i) => S(`${i + 1}. ${t}`, n, a.fx[i], (v) => { a.fx[i] = v ? 1 : 0; this.E.fx[i] = a.fx[i]; this.salva(); })), todos = (v) => { fx.forEach((b, i) => { b.pon(v); a.fx[i] = v ? 1 : 0; this.E.fx[i] = a.fx[i]; }); this.salva(); };
-    this.hoja({ titulo: 'Ajustes', clase: 'ajustes' }, this.paletas('a'), this.opciones('calidad', 'Calidad de imagen', [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => { a.calidad = v; this.salva(); this.calidad(v === 'auto' ? this.tantea() : v); }), this.opciones('ritmo', 'Ritmo de los vecinos', [['calma', 'Con calma'], ['normal', 'Normal'], ['rapido', 'Rápido']], a.ritmo, (v) => { a.ritmo = v; this.salva(); }),
+    this.hoja({ titulo: 'Ajustes', clase: 'ajustes' }, this.paletas('a'), S('Paso del día', 'La partida amanece y termina de noche. Apagado, la luz es siempre la de la paleta.', a.dia, (v) => { a.dia = v; this.salva(); if (this.donde === 'mesa') this.mesa.luzDia(1.2); }), S('Isla viva', 'Los terrenos trabajan, las casas se levantan con andamio y el final se celebra.', a.vida, (v) => { a.vida = v; this.salva(); this.vidas(); if (!v) this.E.limpiaVida(); }), this.opciones('calidad', 'Calidad de imagen', [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => { a.calidad = v; this.salva(); this.calidad(v === 'auto' ? this.tantea() : v); }), this.opciones('ritmo', 'Ritmo de los vecinos', [['calma', 'Con calma'], ['normal', 'Normal'], ['rapido', 'Rápido']], a.ritmo, (v) => { a.ritmo = v; this.salva(); }),
       S('Sonido', '', a.sonido, (v) => { a.sonido = v; this.salva(); this.son.pon(v); }), S('Recibir ofertas', 'Los vecinos te proponen cambios en su turno.', a.ofertas, (v) => { a.ofertas = v; this.salva(); }), h('h3', { text: 'Los 12 efectos de la isla' }), h('p.nota', { text: 'Apaga uno y mira detrás qué cambia.' }), h('div.dos-botones', {}, h('button.chico', { text: 'Encender todos', on: { click: () => todos(true) } }), h('button.chico', { text: 'Apagar todos', on: { click: () => todos(false) } })), h('div.efectos', {}, fx));
   }
 
